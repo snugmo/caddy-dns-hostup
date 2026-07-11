@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -66,7 +67,7 @@ func (p ProblemDetails) Error() string {
 // do executes an HTTP request with authentication and retry logic.
 func (c *APIClient) do(ctx context.Context, req *http.Request) (*http.Response, error) {
 	var lastErr error
-	for attempt := 0; attempt < 3; attempt++ {
+	for attempt := range 3 {
 		if attempt > 0 {
 			select {
 			case <-time.After(time.Duration(attempt*100) * time.Millisecond):
@@ -119,12 +120,12 @@ func (c *APIClient) get(ctx context.Context, path string, headers http.Header) (
 }
 
 // post sends a POST request with JSON body.
-func (c *APIClient) post(ctx context.Context, path string, body interface{}, headers http.Header) (*http.Response, error) {
+func (c *APIClient) post(ctx context.Context, path string, body any, headers http.Header) (*http.Response, error) {
 	return c.request(ctx, http.MethodPost, path, body, headers)
 }
 
 // put sends a PUT request with JSON body.
-func (c *APIClient) put(ctx context.Context, path string, body interface{}, headers http.Header) (*http.Response, error) {
+func (c *APIClient) put(ctx context.Context, path string, body any, headers http.Header) (*http.Response, error) {
 	return c.request(ctx, http.MethodPut, path, body, headers)
 }
 
@@ -139,7 +140,7 @@ func (c *APIClient) delete(ctx context.Context, path string, headers http.Header
 }
 
 // request sends a JSON request with the given method.
-func (c *APIClient) request(ctx context.Context, method, path string, body interface{}, headers http.Header) (*http.Response, error) {
+func (c *APIClient) request(ctx context.Context, method, path string, body any, headers http.Header) (*http.Response, error) {
 	var bodyReader io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
@@ -164,9 +165,7 @@ func (c *APIClient) setHeaders(req *http.Request, extra http.Header) {
 	if req.Body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	for k, v := range extra {
-		req.Header[k] = v
-	}
+	maps.Copy(req.Header, extra)
 }
 
 // parseRetryAfter extracts the retry duration from Retry-After header.
