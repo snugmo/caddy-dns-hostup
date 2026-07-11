@@ -1,0 +1,210 @@
+package hostup
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+const (
+	apiBaseURL = "https://cloud.hostup.se/api/v2"
+)
+
+// APIClient handles HTTP requests to the HostUp API.
+type APIClient struct {
+	httpClient *http.Client
+	apiToken   string
+	baseURL    string
+}
+
+// NewAPIClient creates a new HostUp API client.
+func NewAPIClient(apiToken string) *APIClient {
+	return &APIClient{
+		httpClient: &http.Client{
+			Timeout: 30 * time.Second,
+		},
+		apiToken: apiToken,
+		baseURL:  apiBaseURL,
+	}
+}
+
+// ProblemDetails represents an RFC 7807 Problem Details error response.
+type ProblemDetails struct {
+	Type       string          `json:"type"`
+	Title      string          `json:"title"`
+	Status     int             `json:"status"`
+	Detail     string          `json:"detail"`
+	Code       string          `json:"code"`
+	Instance   string          `json:"instance"`
+	RequestID  string          `json:"requestId"`
+	Timestamp  string          `json:"timestamp"`
+	Errors     []ProblemDetail `json:"errors,omitempty"`
+	RetryAfter *int            `json:"-"` // extracted from Retry-After header
+}
+
+// ProblemDetail represents a field-level error in ProblemDetails.
+type ProblemDetail struct {
+	Pointer string `json:"pointer"`
+	Detail  string `json:"detail"`
+	Code    string `json:"code"`
+}
+
+// Error implements error interface.
+func (p ProblemDetails) Error() string {
+	if p.Detail != "" {
+		return fmt.Sprintf("%s: %s", p.Title, p.Detail)
+	}
+	return p.Title
+}
+
+// do executes an HTTP request with authentication and retry logic.
+func (c *APIClient) do(ctx context.Context, req *http.Request) (*http.Response, error) {
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-time.After(time.Duration(attempt*100) * time.Millisecond):
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		}
+
+		resp, err := c.httpClient.Do(req.WithContext(ctx))
+		if err != nil {
+			lastErr = err
+			continue
+		}
+
+		// Handle rate limiting
+		if resp.StatusCode == http.StatusTooManyRequests {
+			retryAfter := parseRetryAfter(resp.Header)
+			resp.Body.Close()
+
+			select {
+			case <-time.After(retryAfter):
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+			continue
+		}
+
+		// Handle server errors (retryable)
+		if resp.StatusCode >= 500 {
+			body, _ := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			lastErr = fmt.Errorf("server error %d: %s", resp.StatusCode, string(body))
+			continue
+		}
+
+		return resp, nil
+	}
+
+	return nil, lastErr
+}
+
+// get sends a GET request.
+func (c *APIClient) get(ctx context.Context, path string, headers http.Header) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	c.setHeaders(req, headers)
+	return c.do(ctx, req)
+}
+
+// post sends a POST request with JSON body.
+func (c *APIClient) post(ctx context.Context, path string, body interface{}, headers http.Header) (*http.Response, error) {
+	return c.request(ctx, http.MethodPost, path, body, headers)
+}
+
+// put sends a PUT request with JSON body.
+func (c *APIClient) put(ctx context.Context, path string, body interface{}, headers http.Header) (*http.Response, error) {
+	return c.request(ctx, http.MethodPut, path, body, headers)
+}
+
+// delete sends a DELETE request.
+func (c *APIClient) delete(ctx context.Context, path string, headers http.Header) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, c.baseURL+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	c.setHeaders(req, headers)
+	return c.do(ctx, req)
+}
+
+// request sends a JSON request with the given method.
+func (c *APIClient) request(ctx context.Context, method, path string, body interface{}, headers http.Header) (*http.Response, error) {
+	var bodyReader io.Reader
+	if body != nil {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return nil, fmt.Errorf("marshal body: %w", err)
+		}
+		bodyReader = io.NopCloser(strings.NewReader(string(data)))
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bodyReader)
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	c.setHeaders(req, headers)
+	return c.do(ctx, req)
+}
+
+// setHeaders sets authentication and content-type headers on the request.
+func (c *APIClient) setHeaders(req *http.Request, extra http.Header) {
+	req.Header.Set("Authorization", "Bearer "+c.apiToken)
+	req.Header.Set("Accept", "application/json")
+	if req.Body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if extra != nil {
+		for k, v := range extra {
+			req.Header[k] = v
+		}
+	}
+}
+
+// parseRetryAfter extracts the retry duration from Retry-After header.
+func parseRetryAfter(header http.Header) time.Duration {
+	if val := header.Get("Retry-After"); val != "" {
+		if seconds, err := parseInt(val); err == nil {
+			return time.Duration(seconds) * time.Second
+		}
+	}
+	return 1 * time.Second // default retry delay
+}
+
+// parseInt is a simple integer parser for Retry-After header.
+func parseInt(s string) (int, error) {
+	var n int
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return 0, fmt.Errorf("invalid integer: %s", s)
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n, nil
+}
+
+// checkResponse checks the HTTP response and returns an error if it's not successful.
+func checkResponse(resp *http.Response) error {
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return nil
+	}
+
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+
+	// Try to parse as Problem Details
+	var pd ProblemDetails
+	if err := json.Unmarshal(body, &pd); err == nil && pd.Code != "" {
+		return pd
+	}
+
+	return fmt.Errorf("request failed %d: %s", resp.StatusCode, string(body))
+}
