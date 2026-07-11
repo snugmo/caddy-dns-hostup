@@ -27,11 +27,12 @@ type hostupRecordsResponse struct {
 
 // hostupZone represents a DNS zone in HostUp API format.
 type hostupZone struct {
-	ID               string `json:"id"`
-	Name             string `json:"name"`
-	Status           string `json:"status"`
-	RecordCount      int    `json:"recordCount"`
-	TotalRecordCount int    `json:"totalRecordCount"`
+	ID                     string `json:"id"`
+	Name                   string `json:"name"`
+	Status                 string `json:"status"`
+	RecordCount            int    `json:"recordCount"`
+	TotalRecordCount       int    `json:"totalRecordCount"`
+	ExceedsLiveRecordLimit bool   `json:"exceedsLiveRecordLimit"`
 }
 
 // hostupZonesResponse represents the response from GET /dns-zones.

@@ -19,6 +19,7 @@ type APIClient struct {
 	httpClient *http.Client
 	apiToken   string
 	baseURL    string
+	zoneCache  *zoneCache
 }
 
 // NewAPIClient creates a new HostUp API client.
@@ -27,8 +28,9 @@ func NewAPIClient(apiToken string) *APIClient {
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
-		apiToken: apiToken,
-		baseURL:  apiBaseURL,
+		apiToken:  apiToken,
+		baseURL:   apiBaseURL,
+		zoneCache: &zoneCache{m: make(map[string]string)},
 	}
 }
 
