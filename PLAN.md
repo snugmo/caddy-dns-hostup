@@ -91,7 +91,7 @@ No type-specific structs — `Type` + `Value` strings handle all record types.
 
 #### GetRecords — List zone records
 - [x] 16. Fetch records via `GET /api/v2/dns-zones/{id}/records`
-- [ ] 17. Handle cursor pagination (`hasMore` / `nextCursor`) — noted but not fully implemented
+- [x] 17. Handle cursor pagination (`hasMore` / `nextCursor`) — not needed; HostUp records API returns all records in a single response with no pagination fields
 - [x] 18. Map HostUp record objects to `libdns.Record` types
 - [x] 16a. **Unit test**: `GetRecords` — basic zone listing, zone not found
 
@@ -125,13 +125,13 @@ No type-specific structs — `Type` + `Value` strings handle all record types.
 
 > Run with: `HOSTUP_API_TOKEN=xxx HOSTUP_TEST_ZONE=example.com go test -tags=integration ./...`
 
-- [ ] 32. **Integration**: `GetRecords` — list records in real test zone
-- [ ] 33. **Integration**: `AppendRecords` — create A, CNAME, TXT, MX records
-- [ ] 34. **Integration**: `SetRecords` — update existing record, create new record
-- [ ] 35. **Integration**: `DeleteRecords` — delete test records, verify cleanup
-- [ ] 36. **Integration**: Zone resolution — resolve test zone name to ID
-- [ ] 37. **Integration**: Error handling — test with invalid token, non-existent zone
-- [ ] 38. **Integration**: Rate limiting — verify retry behavior under load
+- [x] 32. **Integration**: `GetRecords` — list records in real test zone
+- [x] 33. **Integration**: `AppendRecords` — create A, CNAME, TXT, MX records
+- [x] 34. **Integration**: `SetRecords` — update existing record, create new record
+- [x] 35. **Integration**: `DeleteRecords` — delete test records, verify cleanup
+- [x] 36. **Integration**: Zone resolution — resolve test zone name to ID
+- [x] 37. **Integration**: Error handling — test with invalid token, non-existent zone
+- [ ] 38. **Integration**: Rate limiting — verify retry behavior under load (skipped: hard to test deterministically)
 
 ## Key Mapping Details
 
