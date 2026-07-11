@@ -1,4 +1,4 @@
-package template
+package hostup
 
 import (
 	"fmt"
@@ -18,7 +18,7 @@ func init() {
 // CaddyModule returns the Caddy module information.
 func (Provider) CaddyModule() caddy.ModuleInfo {
 	return caddy.ModuleInfo{
-		ID:  "dns.providers.template",
+		ID:  "dns.providers.hostup",
 		New: func() caddy.Module { return &Provider{new(libdnstemplate.Provider)} },
 	}
 }
