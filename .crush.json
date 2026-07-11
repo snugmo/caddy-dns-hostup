@@ -1,0 +1,10 @@
+{
+	"lsp": {
+		"go": {
+			"command": "gopls",
+			"init_options": {
+				"buildFlags": ["-tags=integration"]
+			}
+		}
+	}
+}
