@@ -72,7 +72,7 @@ A, AAAA, CNAME, MX, TXT, NS, SRV, CAA
 go build ./...
 ```
 
-Requires Go 1.26+.
+Requires Go 1.25+.
 
 ## Testing
 
