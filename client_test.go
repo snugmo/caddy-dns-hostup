@@ -61,7 +61,7 @@ func TestAPIClient_Get(t *testing.T) {
 			t.Errorf("Authorization = %q, want %q", auth, "Bearer test-token")
 		}
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"data":[]}`))
+		_, _ = w.Write([]byte(`{"data":[]}`))
 	}))
 	defer server.Close()
 
@@ -72,7 +72,7 @@ func TestAPIClient_Get(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get() error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("status = %d, want 200", resp.StatusCode)
@@ -88,9 +88,9 @@ func TestAPIClient_Post(t *testing.T) {
 		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
 			t.Errorf("Content-Type = %q, want %q", ct, "application/json")
 		}
-		json.NewDecoder(r.Body).Decode(&receivedBody)
+		_ = json.NewDecoder(r.Body).Decode(&receivedBody)
 		w.WriteHeader(http.StatusCreated)
-		w.Write([]byte(`{"id":"test-123"}`))
+		_, _ = w.Write([]byte(`{"id":"test-123"}`))
 	}))
 	defer server.Close()
 
@@ -102,7 +102,7 @@ func TestAPIClient_Post(t *testing.T) {
 	if err != nil {
 		t.Fatalf("post() error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusCreated {
 		t.Errorf("status = %d, want 201", resp.StatusCode)
@@ -128,7 +128,7 @@ func TestAPIClient_Delete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("delete() error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusNoContent {
 		t.Errorf("status = %d, want 204", resp.StatusCode)
@@ -145,7 +145,7 @@ func TestAPIClient_RateLimitRetry(t *testing.T) {
 			return
 		}
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"data":[]}`))
+		_, _ = w.Write([]byte(`{"data":[]}`))
 	}))
 	defer server.Close()
 
@@ -156,7 +156,7 @@ func TestAPIClient_RateLimitRetry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get() error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("status = %d, want 200", resp.StatusCode)
@@ -172,11 +172,11 @@ func TestAPIClient_ServerErrorRetry(t *testing.T) {
 		callCount++
 		if callCount < 2 {
 			w.WriteHeader(http.StatusInternalServerError)
-			w.Write([]byte(`internal error`))
+		_, _ = w.Write([]byte(`internal error`))
 			return
 		}
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"data":[]}`))
+		_, _ = w.Write([]byte(`{"data":[]}`))
 	}))
 	defer server.Close()
 
@@ -187,7 +187,7 @@ func TestAPIClient_ServerErrorRetry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get() error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("status = %d, want 200", resp.StatusCode)
@@ -208,7 +208,7 @@ func TestAPIClient_MaxRetries(t *testing.T) {
 
 	resp, err := client.get(context.Background(), "/dns-zones", nil)
 	if resp != nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 	if err == nil {
 		t.Error("expected error after max retries, got nil")

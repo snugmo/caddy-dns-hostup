@@ -29,7 +29,7 @@ func TestProvision(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := &Provider{Provider: &libdnstemplate.Provider{}}
-			p.Provider.APIToken = tt.token
+			p.APIToken = tt.token
 
 			ctx := caddy.Context{}
 			err := p.Provision(ctx)
@@ -43,7 +43,7 @@ func TestProvision(t *testing.T) {
 
 func TestProvisionEnvReplacement(t *testing.T) {
 	p := &Provider{Provider: &libdnstemplate.Provider{}}
-	p.Provider.APIToken = "{env.HOSTUP_API_TOKEN}"
+	p.APIToken = "{env.HOSTUP_API_TOKEN}"
 
 	// Note: Caddy's replacer resolves env vars at runtime
 	// This test verifies the Provision method uses ctx.Replacer()
@@ -118,8 +118,8 @@ func TestUnmarshalCaddyfile(t *testing.T) {
 				t.Errorf("UnmarshalCaddyfile() error = %v, wantError %v", err, tt.wantError)
 			}
 
-			if !tt.wantError && p.Provider.APIToken != tt.wantToken {
-				t.Errorf("APIToken = %q, want %q", p.Provider.APIToken, tt.wantToken)
+			if !tt.wantError && p.APIToken != tt.wantToken {
+				t.Errorf("APIToken = %q, want %q", p.APIToken, tt.wantToken)
 			}
 		})
 	}

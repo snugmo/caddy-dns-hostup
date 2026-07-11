@@ -59,7 +59,7 @@ func TestGetZoneID(t *testing.T) {
 				if r.URL.Query().Get("name") != tt.zoneName {
 					t.Errorf("query name = %q, want %q", r.URL.Query().Get("name"), tt.zoneName)
 				}
-				json.NewEncoder(w).Encode(tt.response)
+				_ = json.NewEncoder(w).Encode(tt.response)
 			}))
 			defer server.Close()
 
@@ -81,7 +81,7 @@ func TestGetZoneID_Cache(t *testing.T) {
 	callCount := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		callCount++
-		json.NewEncoder(w).Encode(hostupZonesResponse{
+		_ = json.NewEncoder(w).Encode(hostupZonesResponse{
 			Data: []hostupZone{{ID: "zone_123", Name: "example.com"}},
 		})
 	}))
@@ -116,7 +116,7 @@ func TestGetZoneID_Cache(t *testing.T) {
 
 func TestGetRecords(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(hostupRecordsResponse{
+		_ = json.NewEncoder(w).Encode(hostupRecordsResponse{
 			Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 			Records: []hostupRecord{
 				{ID: "rec_1", Type: "A", Name: "example.com", Value: "1.2.3.4", TTL: 3600},
@@ -150,12 +150,12 @@ func TestCreateRecord(t *testing.T) {
 		}
 
 		var rec hostupRecord
-		json.NewDecoder(r.Body).Decode(&rec)
+		_ = json.NewDecoder(r.Body).Decode(&rec)
 
 		// Echo back with ID
 		rec.ID = "rec_new_123"
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(rec)
+		_ = json.NewEncoder(w).Encode(rec)
 	}))
 	defer server.Close()
 
@@ -180,9 +180,9 @@ func TestUpdateRecord(t *testing.T) {
 		}
 
 		var rec hostupRecord
-		json.NewDecoder(r.Body).Decode(&rec)
+		_ = json.NewDecoder(r.Body).Decode(&rec)
 		rec.ID = "rec_123"
-		json.NewEncoder(w).Encode(rec)
+		_ = json.NewEncoder(w).Encode(rec)
 	}))
 	defer server.Close()
 

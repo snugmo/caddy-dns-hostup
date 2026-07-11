@@ -16,11 +16,11 @@ func TestProviderGetRecords(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/dns-zones":
-			json.NewEncoder(w).Encode(hostupZonesResponse{
+			_ = json.NewEncoder(w).Encode(hostupZonesResponse{
 				Data: []hostupZone{{ID: "zone_123", Name: "example.com"}},
 			})
 		case "/dns-zones/zone_123/records":
-			json.NewEncoder(w).Encode(hostupRecordsResponse{
+			_ = json.NewEncoder(w).Encode(hostupRecordsResponse{
 				Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 				Records: []hostupRecord{
 					{ID: "rec_1", Type: "A", Name: "example.com", Value: "1.2.3.4", TTL: 3600},
@@ -57,15 +57,15 @@ func TestAppendRecords(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/dns-zones":
-			json.NewEncoder(w).Encode(hostupZonesResponse{
+			_ = json.NewEncoder(w).Encode(hostupZonesResponse{
 				Data: []hostupZone{{ID: "zone_123", Name: "example.com"}},
 			})
 		case "/dns-zones/zone_123/records":
 			var rec hostupRecord
-			json.NewDecoder(r.Body).Decode(&rec)
+			_ = json.NewDecoder(r.Body).Decode(&rec)
 			rec.ID = "rec_new"
 			w.WriteHeader(http.StatusCreated)
-			json.NewEncoder(w).Encode(rec)
+			_ = json.NewEncoder(w).Encode(rec)
 		default:
 			t.Errorf("unexpected path: %s", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -95,21 +95,22 @@ func TestSetRecords_Create(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/dns-zones":
-			json.NewEncoder(w).Encode(hostupZonesResponse{
+			_ = json.NewEncoder(w).Encode(hostupZonesResponse{
 				Data: []hostupZone{{ID: "zone_123", Name: "example.com"}},
 			})
 		case "/dns-zones/zone_123/records":
-			if r.Method == http.MethodGet {
-				json.NewEncoder(w).Encode(hostupRecordsResponse{
+			switch r.Method {
+			case http.MethodGet:
+				_ = json.NewEncoder(w).Encode(hostupRecordsResponse{
 					Zone:    hostupZone{ID: "zone_123", Name: "example.com"},
 					Records: []hostupRecord{},
 				})
-			} else if r.Method == http.MethodPost {
+			case http.MethodPost:
 				var rec hostupRecord
-				json.NewDecoder(r.Body).Decode(&rec)
+				_ = json.NewDecoder(r.Body).Decode(&rec)
 				rec.ID = "rec_new"
 				w.WriteHeader(http.StatusCreated)
-				json.NewEncoder(w).Encode(rec)
+				_ = json.NewEncoder(w).Encode(rec)
 			}
 		default:
 			t.Errorf("unexpected path: %s", r.URL.Path)
@@ -140,30 +141,31 @@ func TestSetRecords_Update(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/dns-zones":
-			json.NewEncoder(w).Encode(hostupZonesResponse{
+			_ = json.NewEncoder(w).Encode(hostupZonesResponse{
 				Data: []hostupZone{{ID: "zone_123", Name: "example.com"}},
 			})
 		case "/dns-zones/zone_123/records":
-			if r.Method == http.MethodGet {
-				json.NewEncoder(w).Encode(hostupRecordsResponse{
+			switch r.Method {
+			case http.MethodGet:
+				_ = json.NewEncoder(w).Encode(hostupRecordsResponse{
 					Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 					Records: []hostupRecord{
 						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge", Value: "old-token", TTL: 120},
 					},
 				})
-			} else if r.Method == http.MethodPost {
+			case http.MethodPost:
 				var rec hostupRecord
-				json.NewDecoder(r.Body).Decode(&rec)
+				_ = json.NewDecoder(r.Body).Decode(&rec)
 				rec.ID = "rec_new"
 				w.WriteHeader(http.StatusCreated)
-				json.NewEncoder(w).Encode(rec)
+				_ = json.NewEncoder(w).Encode(rec)
 			}
 		case "/dns-zones/zone_123/records/rec_1":
 			if r.Method == http.MethodPut {
 				var rec hostupRecord
-				json.NewDecoder(r.Body).Decode(&rec)
+				_ = json.NewDecoder(r.Body).Decode(&rec)
 				rec.ID = "rec_1"
-				json.NewEncoder(w).Encode(rec)
+				_ = json.NewEncoder(w).Encode(rec)
 			}
 		default:
 			t.Errorf("unexpected path: %s method: %s", r.URL.Path, r.Method)
@@ -194,12 +196,12 @@ func TestDeleteRecords(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/dns-zones":
-			json.NewEncoder(w).Encode(hostupZonesResponse{
+			_ = json.NewEncoder(w).Encode(hostupZonesResponse{
 				Data: []hostupZone{{ID: "zone_123", Name: "example.com"}},
 			})
 		case "/dns-zones/zone_123/records":
 			if r.Method == http.MethodGet {
-				json.NewEncoder(w).Encode(hostupRecordsResponse{
+				_ = json.NewEncoder(w).Encode(hostupRecordsResponse{
 					Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 					Records: []hostupRecord{
 						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge", Value: "token123", TTL: 120},
