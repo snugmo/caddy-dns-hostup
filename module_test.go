@@ -64,8 +64,8 @@ func TestUnmarshalCaddyfile(t *testing.T) {
 		wantToken string
 	}{
 		{
-			name: "token on directive line",
-			input: `hostup my-api-token`,
+			name:      "token on directive line",
+			input:     `hostup my-api-token`,
 			wantError: false,
 			wantToken: "my-api-token",
 		},
@@ -93,8 +93,8 @@ func TestUnmarshalCaddyfile(t *testing.T) {
 			wantToken: "",
 		},
 		{
-			name: "too many args on directive",
-			input: `hostup token1 token2`,
+			name:      "too many args on directive",
+			input:     `hostup token1 token2`,
 			wantError: true,
 			wantToken: "",
 		},

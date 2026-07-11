@@ -9,7 +9,10 @@ import (
 )
 
 // Provider lets Caddy read and manipulate DNS records hosted by this DNS provider.
-type Provider struct{ *libdnstemplate.Provider }
+type Provider struct {
+	*libdnstemplate.Provider
+	client *APIClient
+}
 
 func init() {
 	caddy.RegisterModule(Provider{})
@@ -19,7 +22,7 @@ func init() {
 func (Provider) CaddyModule() caddy.ModuleInfo {
 	return caddy.ModuleInfo{
 		ID:  "dns.providers.hostup",
-		New: func() caddy.Module { return &Provider{new(libdnstemplate.Provider)} },
+		New: func() caddy.Module { return &Provider{Provider: new(libdnstemplate.Provider)} },
 	}
 }
 
@@ -29,6 +32,7 @@ func (p *Provider) Provision(ctx caddy.Context) error {
 	if p.Provider.APIToken == "" {
 		return fmt.Errorf("missing API token")
 	}
+	p.client = NewAPIClient(p.Provider.APIToken)
 	return nil
 }
 

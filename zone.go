@@ -10,8 +10,8 @@ import (
 
 // zoneCache caches zone name to ID mappings to avoid repeated API calls.
 type zoneCache struct {
-	mu   sync.RWMutex
-	m    map[string]string // zone name -> zone ID
+	mu sync.RWMutex
+	m  map[string]string // zone name -> zone ID
 }
 
 // Get returns the cached zone ID for the given name, or empty string if not cached.

@@ -21,7 +21,7 @@ type hostupRecord struct {
 
 // hostupRecordsResponse represents the response from GET /dns-zones/{id}/records.
 type hostupRecordsResponse struct {
-	Zone    hostupZone   `json:"zone"`
+	Zone    hostupZone     `json:"zone"`
 	Records []hostupRecord `json:"records"`
 }
 

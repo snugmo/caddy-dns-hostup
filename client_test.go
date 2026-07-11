@@ -232,7 +232,7 @@ func TestCheckResponse(t *testing.T) {
 			wantError: false,
 		},
 		{
-			name: "problem details error",
+			name:   "problem details error",
 			status: http.StatusBadRequest,
 			body: `{
 				"type": "https://developer.hostup.se/errors/invalid_request",
