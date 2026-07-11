@@ -4,7 +4,7 @@
 
 Caddy DNS provider plugin for **HostUp** (hostup.se). Multi-file Go module that wraps `libdns/template.Provider` and registers as `dns.providers.hostup`. Implements full DNS record CRUD via the HostUp API for ACME DNS challenges.
 
-**Status**: Phases 1-6 complete (module setup, config, API client, record mapping, zone resolution, libdns methods). Phase 7 (build verification) passing. Phase 8 (integration tests) pending.
+**Status**: Phases 1-8 complete. Phase 8 (integration tests) — 13 tests against real HostUp API via `-tags=integration`.
 
 ## Commands
 
@@ -14,21 +14,23 @@ Caddy DNS provider plugin for **HostUp** (hostup.se). Multi-file Go module that 
 | Vet | `go vet ./...` |
 | Format | `gofmt -w .` |
 | Tidy deps | `go mod tidy` |
-| Test | `go test -v ./...` (48 tests, ~0.7s) |
-| Lint | `/go/bin/golangci-lint run` (v2.12.2, go1.26.2) |
+| Test | `go test -v ./...` (30 tests, ~0.7s) |
+| Integration | `HOSTUP_API_TOKEN=xxx go test -v -tags=integration -run TestIntegration ./...` (13 tests, ~60s) |
+| Lint | `/go/bin/golangci-lint run` (v2.12.2, go1.26.3) |
 
 ## Architecture
 
-Multi-file Go module (~1932 lines total, ~962 lines of tests):
+Multi-file Go module (~2327 lines total, ~1630 lines of tests):
 
 | File | Lines | Purpose |
 |------|-------|---------|
 | `module.go` | 76 | Caddy module registration, `Provider` struct, `Provision()`, `UnmarshalCaddyfile()` |
-| `client.go` | 212 | `APIClient` — HTTP client with Bearer auth, JSON handling, retry logic (429/5xx), RFC 7807 errors |
-| `records.go` | 101 | Record type mapping: `toLibdnsRecord()`, `toHostupRecord()`, MX value parsing, API structs |
-| `zone.go` | 179 | Zone resolution (`getZoneID()` with in-memory cache), CRUD: `getRecords()`, `createRecord()`, `updateRecord()`, `deleteRecord()` |
-| `provider.go` | 175 | libdns interface: `GetRecords`, `AppendRecords`, `SetRecords`, `DeleteRecords` |
-| `*_test.go` | 962 | Unit tests with `httptest.Server` mocks (17 client, 8 records, 7 zone, 6 provider, 8 module) |
+| `client.go` | 210 | `APIClient` — HTTP client with Bearer auth, JSON handling, retry logic (429/5xx), RFC 7807 errors |
+| `records.go` | 100 | Record type mapping: `toLibdnsRecord()`, `toHostupRecord()`, MX value parsing, API structs |
+| `zone.go` | 154 | Zone resolution (`getZoneID()` with in-memory cache), CRUD: `getRecords()`, `createRecord()`, `updateRecord()`, `deleteRecord()` |
+| `provider.go` | 157 | libdns interface: `GetRecords`, `AppendRecords`, `SetRecords`, `DeleteRecords` |
+| `*_test.go` | 1166 | Unit tests with `httptest.Server` mocks (30 tests total) |
+| `integration_test.go` | 464 | Integration tests against real HostUp API (13 tests, `-tags=integration`) |
 
 ### Dependency chain
 
@@ -56,6 +58,7 @@ This module provides Caddy integration (registration, config parsing, env var re
 - **Interface guards at bottom of `module.go`** — verify `Provider` implements `caddyfile.Unmarshaler` and `caddy.Provisioner`.
 - **`UnmarshalCaddyfile` enforces single API token** — rejects extra args and duplicate `api_token` directives.
 - **LICENSE updated** — MIT, Copyright (c) 2026 caddy-dns.
+- **Integration tests** — require `HOSTUP_API_TOKEN` env var and `-tags=integration` build tag. Tests use `peach-hat.se` domain and clean up after themselves (unique record names with nanosecond timestamps).
 
 ## Cross-repo context
 

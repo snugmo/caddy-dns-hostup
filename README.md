@@ -72,7 +72,7 @@ A, AAAA, CNAME, MX, TXT, NS, SRV, CAA
 go build ./...
 ```
 
-Requires Go 1.16+.
+Requires Go 1.26+.
 
 ## Testing
 
@@ -80,4 +80,12 @@ Requires Go 1.16+.
 go test -v ./...
 ```
 
-48 unit tests covering API client, record mapping, zone resolution, provider methods, and config parsing.
+30 unit tests covering API client, record mapping, zone resolution, provider methods, and config parsing.
+
+## Integration tests
+
+```bash
+HOSTUP_API_TOKEN=your_token go test -v -tags=integration -run TestIntegration ./...
+```
+
+13 integration tests that exercise the full CRUD lifecycle against the real HostUp API. Tests create records with unique names and clean up after themselves.
