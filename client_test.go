@@ -172,7 +172,7 @@ func TestAPIClient_ServerErrorRetry(t *testing.T) {
 		callCount++
 		if callCount < 2 {
 			w.WriteHeader(http.StatusInternalServerError)
-		_, _ = w.Write([]byte(`internal error`))
+			_, _ = w.Write([]byte(`internal error`))
 			return
 		}
 		w.WriteHeader(http.StatusOK)
