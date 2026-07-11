@@ -21,7 +21,7 @@ func (p *Provider) GetRecords(ctx context.Context, zone string) ([]libdns.Record
 
 	var result []libdns.Record
 	for _, r := range records {
-		result = append(result, toLibdnsRecord(r, zone))
+		result = append(result, toLibdnsRecord(r))
 	}
 
 	return result, nil
@@ -39,9 +39,10 @@ func (p *Provider) AppendRecords(ctx context.Context, zone string, records []lib
 		hrec := toHostupRecord(r)
 		result, err := p.client.createRecord(ctx, zoneID, hrec)
 		if err != nil {
-			return created, fmt.Errorf("create record %s %s: %w", r.Type, r.Name, err)
+			rr := r.RR()
+			return created, fmt.Errorf("create record %s %s: %w", rr.Type, rr.Name, err)
 		}
-		created = append(created, toLibdnsRecord(result, zone))
+		created = append(created, toLibdnsRecord(result))
 	}
 
 	return created, nil
@@ -65,34 +66,22 @@ func (p *Provider) SetRecords(ctx context.Context, zone string, records []libdns
 	for _, r := range records {
 		hrec := toHostupRecord(r)
 
-		// Try to find existing record by ID first
-		if r.ID != "" {
-			result, err := p.client.updateRecord(ctx, zoneID, r.ID, hrec)
-			if err != nil {
-				// If update fails, try create
-				result, err = p.client.createRecord(ctx, zoneID, hrec)
-				if err != nil {
-					return set, fmt.Errorf("set record %s %s: %w", r.Type, r.Name, err)
-				}
-			}
-			set = append(set, toLibdnsRecord(result, zone))
-			continue
-		}
-
 		// Find matching record by name+type+value
-		match := findMatchingRecord(existing, r, zone)
+		match := findMatchingRecord(existing, r)
 		if match != nil {
 			result, err := p.client.updateRecord(ctx, zoneID, match.ID, hrec)
 			if err != nil {
-				return set, fmt.Errorf("update record %s %s: %w", r.Type, r.Name, err)
+				rr := r.RR()
+				return set, fmt.Errorf("update record %s %s: %w", rr.Type, rr.Name, err)
 			}
-			set = append(set, toLibdnsRecord(result, zone))
+			set = append(set, toLibdnsRecord(result))
 		} else {
 			result, err := p.client.createRecord(ctx, zoneID, hrec)
 			if err != nil {
-				return set, fmt.Errorf("create record %s %s: %w", r.Type, r.Name, err)
+				rr := r.RR()
+				return set, fmt.Errorf("create record %s %s: %w", rr.Type, rr.Name, err)
 			}
-			set = append(set, toLibdnsRecord(result, zone))
+			set = append(set, toLibdnsRecord(result))
 		}
 	}
 
@@ -114,24 +103,15 @@ func (p *Provider) DeleteRecords(ctx context.Context, zone string, records []lib
 
 	var deleted []libdns.Record
 	for _, r := range records {
-		// If record has ID, delete directly
-		if r.ID != "" {
-			err := p.client.deleteRecord(ctx, zoneID, r.ID)
-			if err != nil {
-				return deleted, fmt.Errorf("delete record %s: %w", r.ID, err)
-			}
-			deleted = append(deleted, r)
-			continue
-		}
-
 		// Find and delete matching records
-		matches := findMatchingRecords(existing, r, zone)
+		matches := findMatchingRecords(existing, r)
 		for _, match := range matches {
 			err := p.client.deleteRecord(ctx, zoneID, match.ID)
 			if err != nil {
-				return deleted, fmt.Errorf("delete record %s %s: %w", r.Type, r.Name, err)
+				rr := r.RR()
+				return deleted, fmt.Errorf("delete record %s %s: %w", rr.Type, rr.Name, err)
 			}
-			deleted = append(deleted, toLibdnsRecord(match, zone))
+			deleted = append(deleted, toLibdnsRecord(match))
 		}
 	}
 
@@ -139,20 +119,21 @@ func (p *Provider) DeleteRecords(ctx context.Context, zone string, records []lib
 }
 
 // findMatchingRecord finds the first record matching name, type, and value.
-func findMatchingRecord(existing []hostupRecord, target libdns.Record, zone string) *hostupRecord {
+func findMatchingRecord(existing []hostupRecord, target libdns.Record) *hostupRecord {
+	rr := target.RR()
 	for i := range existing {
 		r := &existing[i]
-		if r.Type == target.Type && libdns.RelativeName(r.Name, zone) == target.Name {
+		if r.Type == rr.Type && r.Name == rr.Name {
 			// For MX records, compare value without priority
 			if r.Type == "MX" {
-				if _, val, ok := parseMXValue(target.Value); ok {
+				if _, val, ok := parseMXValue(rr.Data); ok {
 					if r.Value == val {
 						return r
 					}
-				} else if r.Value == target.Value {
+				} else if r.Value == rr.Data {
 					return r
 				}
-			} else if r.Value == target.Value {
+			} else if r.Value == rr.Data {
 				return r
 			}
 		}
@@ -161,12 +142,13 @@ func findMatchingRecord(existing []hostupRecord, target libdns.Record, zone stri
 }
 
 // findMatchingRecords finds all records matching name, type, and value.
-func findMatchingRecords(existing []hostupRecord, target libdns.Record, zone string) []hostupRecord {
+func findMatchingRecords(existing []hostupRecord, target libdns.Record) []hostupRecord {
+	rr := target.RR()
 	var matches []hostupRecord
 	for i := range existing {
 		r := &existing[i]
-		if r.Type == target.Type && libdns.RelativeName(r.Name, zone) == target.Name {
-			if r.Value == target.Value {
+		if r.Type == rr.Type && r.Name == rr.Name {
+			if r.Value == rr.Data {
 				matches = append(matches, *r)
 			}
 		}

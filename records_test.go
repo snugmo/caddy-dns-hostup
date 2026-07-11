@@ -9,27 +9,24 @@ import (
 
 func TestToLibdnsRecord(t *testing.T) {
 	tests := []struct {
-		name     string
-		input    hostupRecord
-		zoneName string
-		want     libdns.Record
+		name  string
+		input hostupRecord
+		want  libdns.RR
 	}{
 		{
 			name: "A record",
 			input: hostupRecord{
 				ID:    "drr_123",
 				Type:  "A",
-				Name:  "www.example.com",
+				Name:  "www",
 				Value: "192.0.2.1",
 				TTL:   3600,
 			},
-			zoneName: "example.com",
-			want: libdns.Record{
-				ID:    "drr_123",
-				Type:  "A",
-				Name:  "www",
-				Value: "192.0.2.1",
-				TTL:   3600 * time.Second,
+			want: libdns.RR{
+				Type: "A",
+				Name: "www",
+				Data: "192.0.2.1",
+				TTL:  3600 * time.Second,
 			},
 		},
 		{
@@ -37,17 +34,15 @@ func TestToLibdnsRecord(t *testing.T) {
 			input: hostupRecord{
 				ID:    "drr_456",
 				Type:  "TXT",
-				Name:  "example.com",
+				Name:  "@",
 				Value: "v=spf1 include:_spf.google.com ~all",
 				TTL:   300,
 			},
-			zoneName: "example.com",
-			want: libdns.Record{
-				ID:    "drr_456",
-				Type:  "TXT",
-				Name:  "",
-				Value: "v=spf1 include:_spf.google.com ~all",
-				TTL:   300 * time.Second,
+			want: libdns.RR{
+				Type: "TXT",
+				Name: "@",
+				Data: "v=spf1 include:_spf.google.com ~all",
+				TTL:  300 * time.Second,
 			},
 		},
 		{
@@ -55,63 +50,52 @@ func TestToLibdnsRecord(t *testing.T) {
 			input: hostupRecord{
 				ID:    "drr_789",
 				Type:  "CNAME",
-				Name:  "blog.example.com",
+				Name:  "blog",
 				Value: "blog.hostup.se",
 				TTL:   3600,
 			},
-			zoneName: "example.com",
-			want: libdns.Record{
-				ID:    "drr_789",
-				Type:  "CNAME",
-				Name:  "blog",
-				Value: "blog.hostup.se",
-				TTL:   3600 * time.Second,
+			want: libdns.RR{
+				Type: "CNAME",
+				Name: "blog",
+				Data: "blog.hostup.se",
+				TTL:  3600 * time.Second,
 			},
 		},
 		{
 			name: "MX record with priority",
 			input: hostupRecord{
-				ID:    "drr_mx",
-				Type:  "MX",
-				Name:  "example.com",
-				Value: "mail.example.com",
-				TTL:   3600,
+				ID:       "drr_mx",
+				Type:     "MX",
+				Name:     "@",
+				Value:    "mail.example.com",
+				TTL:      3600,
+				Priority: func() *int { p := 10; return &p }(),
 			},
-			zoneName: "example.com",
-			want: libdns.Record{
-				ID:    "drr_mx",
-				Type:  "MX",
-				Name:  "",
-				Value: "10 mail.example.com", // priority encoded in value
-				TTL:   3600 * time.Second,
+			want: libdns.RR{
+				Type: "MX",
+				Name: "@",
+				Data: "10 mail.example.com",
+				TTL:  3600 * time.Second,
 			},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Set priority for MX test
-			if tt.input.Type == "MX" {
-				p := 10
-				tt.input.Priority = &p
-			}
+			got := toLibdnsRecord(tt.input)
+			rr := got.RR()
 
-			got := toLibdnsRecord(tt.input, tt.zoneName)
-
-			if got.ID != tt.want.ID {
-				t.Errorf("ID = %q, want %q", got.ID, tt.want.ID)
+			if rr.Type != tt.want.Type {
+				t.Errorf("Type = %q, want %q", rr.Type, tt.want.Type)
 			}
-			if got.Type != tt.want.Type {
-				t.Errorf("Type = %q, want %q", got.Type, tt.want.Type)
+			if rr.Name != tt.want.Name {
+				t.Errorf("Name = %q, want %q", rr.Name, tt.want.Name)
 			}
-			if got.Name != tt.want.Name {
-				t.Errorf("Name = %q, want %q", got.Name, tt.want.Name)
+			if rr.Data != tt.want.Data {
+				t.Errorf("Data = %q, want %q", rr.Data, tt.want.Data)
 			}
-			if got.Value != tt.want.Value {
-				t.Errorf("Value = %q, want %q", got.Value, tt.want.Value)
-			}
-			if got.TTL != tt.want.TTL {
-				t.Errorf("TTL = %v, want %v", got.TTL, tt.want.TTL)
+			if rr.TTL != tt.want.TTL {
+				t.Errorf("TTL = %v, want %v", rr.TTL, tt.want.TTL)
 			}
 		})
 	}
@@ -121,20 +105,18 @@ func TestToHostupRecord(t *testing.T) {
 	priority := 10
 	tests := []struct {
 		name  string
-		input libdns.Record
+		input libdns.RR
 		want  hostupRecord
 	}{
 		{
 			name: "A record",
-			input: libdns.Record{
-				ID:    "drr_123",
-				Type:  "A",
-				Name:  "www",
-				Value: "192.0.2.1",
-				TTL:   3600 * time.Second,
+			input: libdns.RR{
+				Type: "A",
+				Name: "www",
+				Data: "192.0.2.1",
+				TTL:  3600 * time.Second,
 			},
 			want: hostupRecord{
-				ID:    "drr_123",
 				Type:  "A",
 				Name:  "www",
 				Value: "192.0.2.1",
@@ -143,15 +125,13 @@ func TestToHostupRecord(t *testing.T) {
 		},
 		{
 			name: "TXT record",
-			input: libdns.Record{
-				ID:    "drr_456",
-				Type:  "TXT",
-				Name:  "_acme-challenge",
-				Value: "abcd1234",
-				TTL:   120 * time.Second,
+			input: libdns.RR{
+				Type: "TXT",
+				Name: "_acme-challenge",
+				Data: "abcd1234",
+				TTL:  120 * time.Second,
 			},
 			want: hostupRecord{
-				ID:    "drr_456",
 				Type:  "TXT",
 				Name:  "_acme-challenge",
 				Value: "abcd1234",
@@ -159,16 +139,14 @@ func TestToHostupRecord(t *testing.T) {
 			},
 		},
 		{
-			name: "MX record with priority in value",
-			input: libdns.Record{
-				ID:    "drr_mx",
-				Type:  "MX",
-				Name:  "@",
-				Value: "10 mail.example.com",
-				TTL:   3600 * time.Second,
+			name: "MX record with priority in data",
+			input: libdns.RR{
+				Type: "MX",
+				Name: "@",
+				Data: "10 mail.example.com",
+				TTL:  3600 * time.Second,
 			},
 			want: hostupRecord{
-				ID:       "drr_mx",
 				Type:     "MX",
 				Name:     "@",
 				Value:    "mail.example.com",
@@ -182,9 +160,6 @@ func TestToHostupRecord(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := toHostupRecord(tt.input)
 
-			if got.ID != tt.want.ID {
-				t.Errorf("ID = %q, want %q", got.ID, tt.want.ID)
-			}
 			if got.Type != tt.want.Type {
 				t.Errorf("Type = %q, want %q", got.Type, tt.want.Type)
 			}

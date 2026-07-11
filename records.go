@@ -44,40 +44,39 @@ type hostupZonesResponse struct {
 
 // toLibdnsRecord converts a HostUp record to a libdns Record.
 // zoneName is the zone this record belongs to (e.g., "example.com").
-func toLibdnsRecord(r hostupRecord, zoneName string) libdns.Record {
-	// For now, store priority in Value for MX records (libdns v0.2.0 limitation)
-	value := r.Value
+func toLibdnsRecord(r hostupRecord) libdns.Record {
+	// For MX records, combine priority and value into Data
+	data := r.Value
 	if r.Type == "MX" && r.Priority != nil {
-		value = fmt.Sprintf("%d %s", *r.Priority, r.Value)
+		data = fmt.Sprintf("%d %s", *r.Priority, r.Value)
 	}
 
-	return libdns.Record{
-		ID:    r.ID,
-		Type:  r.Type,
-		Name:  libdns.RelativeName(r.Name, zoneName),
-		Value: value,
-		TTL:   time.Duration(r.TTL) * time.Second,
+	return libdns.RR{
+		Type: r.Type,
+		Name: r.Name,
+		Data: data,
+		TTL:  time.Duration(r.TTL) * time.Second,
 	}
 }
 
 // toHostupRecord converts a libdns Record to a HostUp record request body.
 func toHostupRecord(r libdns.Record) hostupRecord {
+	rr := r.RR()
 	hrec := hostupRecord{
-		ID:    r.ID,
-		Type:  r.Type,
-		Name:  r.Name,
-		Value: r.Value,
+		Type:  rr.Type,
+		Name:  rr.Name,
+		Value: rr.Data,
 	}
 
 	// Parse TTL to seconds
-	if r.TTL > 0 {
-		ttl := int(r.TTL.Seconds())
+	if rr.TTL > 0 {
+		ttl := int(rr.TTL.Seconds())
 		hrec.TTL = ttl
 	}
 
-	// Parse MX priority from Value if present (libdns v0.2.0 limitation)
-	if r.Type == "MX" {
-		if priority, target, ok := parseMXValue(r.Value); ok {
+	// Parse MX priority from Data if present
+	if rr.Type == "MX" {
+		if priority, target, ok := parseMXValue(rr.Data); ok {
 			hrec.Value = target
 			p := priority
 			hrec.Priority = &p

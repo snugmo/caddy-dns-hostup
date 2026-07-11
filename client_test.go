@@ -206,7 +206,10 @@ func TestAPIClient_MaxRetries(t *testing.T) {
 	client := NewAPIClient("test-token")
 	client.baseURL = server.URL
 
-	_, err := client.get(context.Background(), "/dns-zones", nil)
+	resp, err := client.get(context.Background(), "/dns-zones", nil)
+	if resp != nil {
+		resp.Body.Close()
+	}
 	if err == nil {
 		t.Error("expected error after max retries, got nil")
 	}

@@ -47,8 +47,9 @@ func TestProviderGetRecords(t *testing.T) {
 		t.Fatalf("got %d records, want 2", len(records))
 	}
 
-	if records[0].Type != "A" || records[0].Value != "1.2.3.4" {
-		t.Errorf("first record = %+v, want A record", records[0])
+	rr0 := records[0].RR()
+	if rr0.Type != "A" || rr0.Data != "1.2.3.4" {
+		t.Errorf("first record = %+v, want A record", rr0)
 	}
 }
 
@@ -77,7 +78,7 @@ func TestAppendRecords(t *testing.T) {
 	p.client.baseURL = server.URL
 
 	records := []libdns.Record{
-		{Type: "TXT", Name: "_acme-challenge", Value: "token123", TTL: 120 * time.Second},
+		libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "token123", TTL: 120 * time.Second},
 	}
 
 	created, err := p.AppendRecords(context.Background(), "example.com", records)
@@ -87,10 +88,6 @@ func TestAppendRecords(t *testing.T) {
 
 	if len(created) != 1 {
 		t.Fatalf("got %d created records, want 1", len(created))
-	}
-
-	if created[0].ID != "rec_new" {
-		t.Errorf("created record ID = %q, want %q", created[0].ID, "rec_new")
 	}
 }
 
@@ -126,7 +123,7 @@ func TestSetRecords_Create(t *testing.T) {
 	p.client.baseURL = server.URL
 
 	records := []libdns.Record{
-		{Type: "TXT", Name: "_acme-challenge", Value: "token123", TTL: 120 * time.Second},
+		libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "token123", TTL: 120 * time.Second},
 	}
 
 	set, err := p.SetRecords(context.Background(), "example.com", records)
@@ -151,7 +148,7 @@ func TestSetRecords_Update(t *testing.T) {
 				json.NewEncoder(w).Encode(hostupRecordsResponse{
 					Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 					Records: []hostupRecord{
-						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge.example.com", Value: "old-token", TTL: 120},
+						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge", Value: "old-token", TTL: 120},
 					},
 				})
 			} else if r.Method == http.MethodPost {
@@ -180,7 +177,7 @@ func TestSetRecords_Update(t *testing.T) {
 	p.client.baseURL = server.URL
 
 	records := []libdns.Record{
-		{Type: "TXT", Name: "_acme-challenge", Value: "new-token", TTL: 120 * time.Second},
+		libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "new-token", TTL: 120 * time.Second},
 	}
 
 	set, err := p.SetRecords(context.Background(), "example.com", records)
@@ -205,7 +202,7 @@ func TestDeleteRecords(t *testing.T) {
 				json.NewEncoder(w).Encode(hostupRecordsResponse{
 					Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 					Records: []hostupRecord{
-						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge.example.com", Value: "token123", TTL: 120},
+						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge", Value: "token123", TTL: 120},
 					},
 				})
 			}
@@ -225,7 +222,7 @@ func TestDeleteRecords(t *testing.T) {
 	p.client.baseURL = server.URL
 
 	records := []libdns.Record{
-		{Type: "TXT", Name: "_acme-challenge", Value: "token123"},
+		libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "token123"},
 	}
 
 	deleted, err := p.DeleteRecords(context.Background(), "example.com", records)
@@ -241,11 +238,11 @@ func TestDeleteRecords(t *testing.T) {
 func TestFindMatchingRecord(t *testing.T) {
 	existing := []hostupRecord{
 		{ID: "rec_1", Type: "A", Name: "www.example.com", Value: "1.2.3.4"},
-		{ID: "rec_2", Type: "TXT", Name: "_acme-challenge.example.com", Value: "token123"},
+		{ID: "rec_2", Type: "TXT", Name: "_acme-challenge", Value: "token123"},
 	}
 
-	target := libdns.Record{Type: "TXT", Name: "_acme-challenge", Value: "token123"}
-	match := findMatchingRecord(existing, target, "example.com")
+	target := libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "token123"}
+	match := findMatchingRecord(existing, target)
 	if match == nil {
 		t.Fatal("expected match, got nil")
 	}
@@ -254,8 +251,8 @@ func TestFindMatchingRecord(t *testing.T) {
 	}
 
 	// No match
-	target2 := libdns.Record{Type: "TXT", Name: "_acme-challenge", Value: "different"}
-	match2 := findMatchingRecord(existing, target2, "example.com")
+	target2 := libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "different"}
+	match2 := findMatchingRecord(existing, target2)
 	if match2 != nil {
 		t.Errorf("expected no match, got %+v", match2)
 	}

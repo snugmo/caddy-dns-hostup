@@ -46,3 +46,38 @@ tls {
 	}
 }
 ```
+
+## Environment variable support
+
+The `api_token` value supports Caddy's environment variable replacement syntax:
+
+```
+api_token {env.HOSTUP_API_TOKEN}
+```
+
+## Supported record types
+
+A, AAAA, CNAME, MX, TXT, NS, SRV, CAA
+
+## API details
+
+- **Endpoint**: `https://cloud.hostup.se/api/v2`
+- **Auth**: Bearer token via `api_token` directive
+- **Rate limit**: 250 requests/minute (client handles 429 retries automatically)
+- **TTL minimum**: 60 seconds on HostUp side
+
+## Building
+
+```bash
+go build ./...
+```
+
+Requires Go 1.16+.
+
+## Testing
+
+```bash
+go test -v ./...
+```
+
+48 unit tests covering API client, record mapping, zone resolution, provider methods, and config parsing.
