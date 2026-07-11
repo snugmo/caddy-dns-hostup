@@ -27,6 +27,20 @@ The template `Provider` stub currently returns errors. We must implement 4 metho
 | `RecordSetter` | `SetRecords(ctx, zone, recs) ([]Record, error)` | Upsert records (create or update) |
 | `RecordDeleter` | `DeleteRecords(ctx, zone, recs) ([]Record, error)` | Delete records by name/type/value |
 
+### libdns v0.2.0 Record struct
+
+```go
+type Record struct {
+    ID    string       // provider-specific record ID (e.g. "drr_01hxa...")
+    Type  string       // "A", "AAAA", "CNAME", "MX", "TXT", "NS", "SRV", "CAA"
+    Name  string       // partially-qualified (relative to zone, e.g. "www")
+    Value string       // opaque record data (IP, target, TXT content)
+    TTL   time.Duration
+}
+```
+
+No type-specific structs — `Type` + `Value` strings handle all record types.
+
 ## Task List
 
 ### Phase 1: Module Setup
@@ -121,18 +135,19 @@ The template `Provider` stub currently returns errors. We must implement 4 metho
 ## Key Mapping Details
 
 ### libdns.Record → HostUp API
-| libdns Type | HostUp `type` | HostUp `value` source |
-|---|---|---|
-| `Address` | `A` or `AAAA` | `IP.String()` |
-| `CNAME` | `CNAME` | `Target` |
-| `MX` | `MX` | `Target`, `priority` → `priority` |
-| `TXT` | `TXT` | `Value` (unquoted) |
-| `NS` | `NS` | `Target` |
-| `SRV` | `SRV` | `Target`, `Priority`, `Weight`, `Port` |
-| `CAA` | `CAA` | `Tag` + `Value` combined |
+libdns `Record` struct maps directly to HostUp request body:
+- `Type` → `type`
+- `Name` → `name` (use `@` for zone root)
+- `Value` → `value` (IP for A/AAAA, target for CNAME/MX/NS, content for TXT)
+- `TTL` → `ttl` (convert `time.Duration` to seconds)
+- `ID` → used for PUT/DELETE operations
 
 ### HostUp API → libdns.Record
-Reverse mapping for `GetRecords` responses. Parse `value` field back into type-specific structs.
+- `type` → `Type`
+- `name` → `Name` (convert FQDN to relative name using `libdns.RelativeName()`)
+- `value` → `Value`
+- `ttl` → `TTL` (convert seconds to `time.Duration`)
+- `id` → `ID` (store for future updates/deletes)
 
 ## Gotchas & Notes
 - HostUp uses **zone IDs** (e.g., `zone_01hxa...`) in API paths, not zone names — must resolve name→ID first
