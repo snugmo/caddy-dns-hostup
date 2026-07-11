@@ -48,7 +48,7 @@ func (c *APIClient) getZoneID(ctx context.Context, zone string) (string, error) 
 	if err != nil {
 		return "", fmt.Errorf("list zones: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if err := checkResponse(resp); err != nil {
 		return "", fmt.Errorf("list zones: %w", err)
@@ -75,46 +75,26 @@ func (c *APIClient) getZoneID(ctx context.Context, zone string) (string, error) 
 
 // getRecords fetches all records for a zone, handling pagination.
 func (c *APIClient) getRecords(ctx context.Context, zoneID string) ([]hostupRecord, error) {
-	var allRecords []hostupRecord
-	cursor := ""
+	url := fmt.Sprintf("/dns-zones/%s/records", zoneID)
 
-	for {
-		url := fmt.Sprintf("/dns-zones/%s/records", zoneID)
-		if cursor != "" {
-			url += fmt.Sprintf("?cursor=%s", cursor)
-		}
-
-		resp, err := c.get(ctx, url, nil)
-		if err != nil {
-			return nil, fmt.Errorf("get records: %w", err)
-		}
-
-		if err := checkResponse(resp); err != nil {
-			resp.Body.Close()
-			return nil, fmt.Errorf("get records: %w", err)
-		}
-
-		var result hostupRecordsResponse
-		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-			resp.Body.Close()
-			return nil, fmt.Errorf("decode records response: %w", err)
-		}
-		resp.Body.Close()
-
-		allRecords = append(allRecords, result.Records...)
-
-		// Check if there are more pages
-		if !result.Zone.ExceedsLiveRecordLimit {
-			break
-		}
-
-		// Note: HostUp API doesn't return cursor in records endpoint
-		// The exceedsLiveRecordLimit flag indicates pagination may be needed
-		// For now, assume single page response (common for ACME challenges)
-		break
+	resp, err := c.get(ctx, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("get records: %w", err)
 	}
 
-	return allRecords, nil
+	if err := checkResponse(resp); err != nil {
+		_ = resp.Body.Close()
+		return nil, fmt.Errorf("get records: %w", err)
+	}
+
+	var result hostupRecordsResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		_ = resp.Body.Close()
+		return nil, fmt.Errorf("decode records response: %w", err)
+	}
+	_ = resp.Body.Close()
+
+	return result.Records, nil
 }
 
 // createRecord creates a new DNS record.
@@ -123,7 +103,7 @@ func (c *APIClient) createRecord(ctx context.Context, zoneID string, rec hostupR
 	if err != nil {
 		return hostupRecord{}, fmt.Errorf("create record: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if err := checkResponse(resp); err != nil {
 		return hostupRecord{}, fmt.Errorf("create record: %w", err)
@@ -143,7 +123,7 @@ func (c *APIClient) updateRecord(ctx context.Context, zoneID, recordID string, r
 	if err != nil {
 		return hostupRecord{}, fmt.Errorf("update record: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if err := checkResponse(resp); err != nil {
 		return hostupRecord{}, fmt.Errorf("update record: %w", err)
@@ -163,7 +143,7 @@ func (c *APIClient) deleteRecord(ctx context.Context, zoneID, recordID string) e
 	if err != nil {
 		return fmt.Errorf("delete record: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	// DELETE returns 204 No Content on success
 	if resp.StatusCode != http.StatusNoContent {
@@ -171,9 +151,4 @@ func (c *APIClient) deleteRecord(ctx context.Context, zoneID, recordID string) e
 	}
 
 	return nil
-}
-
-// exceedsLiveRecordLimit returns true if the zone may need pagination.
-func (z hostupZone) exceedsLiveRecordLimit() bool {
-	return z.ExceedsLiveRecordLimit
 }

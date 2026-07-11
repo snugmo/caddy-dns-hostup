@@ -84,7 +84,7 @@ func (c *APIClient) do(ctx context.Context, req *http.Request) (*http.Response, 
 		// Handle rate limiting
 		if resp.StatusCode == http.StatusTooManyRequests {
 			retryAfter := parseRetryAfter(resp.Header)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 
 			select {
 			case <-time.After(retryAfter):
@@ -97,7 +97,7 @@ func (c *APIClient) do(ctx context.Context, req *http.Request) (*http.Response, 
 		// Handle server errors (retryable)
 		if resp.StatusCode >= 500 {
 			body, _ := io.ReadAll(resp.Body)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			lastErr = fmt.Errorf("server error %d: %s", resp.StatusCode, string(body))
 			continue
 		}
@@ -164,10 +164,8 @@ func (c *APIClient) setHeaders(req *http.Request, extra http.Header) {
 	if req.Body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if extra != nil {
-		for k, v := range extra {
-			req.Header[k] = v
-		}
+	for k, v := range extra {
+		req.Header[k] = v
 	}
 }
 
@@ -200,7 +198,7 @@ func checkResponse(resp *http.Response) error {
 	}
 
 	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	// Try to parse as Problem Details
 	var pd ProblemDetails

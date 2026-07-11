@@ -28,11 +28,11 @@ func (Provider) CaddyModule() caddy.ModuleInfo {
 
 // Provision sets up the module. Implements caddy.Provisioner.
 func (p *Provider) Provision(ctx caddy.Context) error {
-	p.Provider.APIToken = caddy.NewReplacer().ReplaceAll(p.Provider.APIToken, "")
-	if p.Provider.APIToken == "" {
+	p.APIToken = caddy.NewReplacer().ReplaceAll(p.APIToken, "")
+	if p.APIToken == "" {
 		return fmt.Errorf("missing API token")
 	}
-	p.client = NewAPIClient(p.Provider.APIToken)
+	p.client = NewAPIClient(p.APIToken)
 	return nil
 }
 
@@ -44,7 +44,7 @@ func (p *Provider) Provision(ctx caddy.Context) error {
 func (p *Provider) UnmarshalCaddyfile(d *caddyfile.Dispenser) error {
 	for d.Next() {
 		if d.NextArg() {
-			p.Provider.APIToken = d.Val()
+			p.APIToken = d.Val()
 		}
 		if d.NextArg() {
 			return d.ArgErr()
@@ -52,11 +52,11 @@ func (p *Provider) UnmarshalCaddyfile(d *caddyfile.Dispenser) error {
 		for nesting := d.Nesting(); d.NextBlock(nesting); {
 			switch d.Val() {
 			case "api_token":
-				if p.Provider.APIToken != "" {
+				if p.APIToken != "" {
 					return d.Err("API token already set")
 				}
 				if d.NextArg() {
-					p.Provider.APIToken = d.Val()
+					p.APIToken = d.Val()
 				}
 				if d.NextArg() {
 					return d.ArgErr()
