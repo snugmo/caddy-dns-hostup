@@ -15,7 +15,7 @@ Caddy DNS provider plugin for **HostUp** (hostup.se). Multi-file Go module that 
 | Format | `gofmt -w .` |
 | Tidy deps | `go mod tidy` |
 | Test | `go test -v ./...` (48 tests, ~0.7s) |
-| Lint | `golangci-lint run` (if installed) |
+| Lint | `/go/bin/golangci-lint run` (v2.12.2, go1.26.2) |
 
 ## Architecture
 
@@ -47,9 +47,9 @@ This module provides Caddy integration (registration, config parsing, env var re
 
 ## Conventions & Gotchas
 
-- **`caddy/v2` pinned to `v2.4.1`** — do NOT upgrade (per README developer instructions). Only upgrade `libdns` and non-Caddy deps.
-- **`libdns` at `v0.2.0`** — uses simple `Record` struct (ID, Type, Name, Value, TTL). No type-specific structs.
-- **MX priority encoded in Value** — format `"priority target"` (e.g., `"10 mail.example.com"`) since libdns v0.2.0 has no priority field.
+- **`caddy/v2` at `v2.11.4`** — bumped from v2.4.1. Fully compatible with Go 1.25+.
+- **`libdns` at `v1.1.1`** — `Record` is now an interface with `RR() RR` method. `RR` struct has `Name`, `TTL`, `Type`, `Data` fields (no `ID`, no `Value`).
+- **`libdns/template` at `v1.0.0`** — updated for libdns v1.x Record interface.
 - **HostUp uses zone IDs, not names** — every operation requires resolving zone name → ID first.
 - **Zone cache is in-memory only** — no TTL or eviction; safe for single-process Caddy usage.
 - **`Provision()` creates `APIClient`** — tests inject mock clients by setting `p.client` directly.
