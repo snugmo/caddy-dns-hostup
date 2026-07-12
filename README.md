@@ -68,8 +68,14 @@ A, AAAA, CNAME, MX, TXT, NS, SRV, CAA
 
 ## Building
 
+To add this module to Caddy, build using `xcaddy` or `caddy add-package`:
+
 ```bash
-go build ./...
+# Using xcaddy
+xcaddy build --with github.com/caddy-dns/hostup
+
+# Using caddy add-package
+caddy add-package github.com/caddy-dns/hostup
 ```
 
 Requires Go 1.25+.
