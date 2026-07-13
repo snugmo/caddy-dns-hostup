@@ -44,7 +44,7 @@ type hostupZonesResponse struct {
 
 // toLibdnsRecord converts a HostUp record to a libdns Record.
 // zoneName is the zone this record belongs to (e.g., "example.com").
-func toLibdnsRecord(r hostupRecord) libdns.Record {
+func toLibdnsRecord(r hostupRecord, zoneName string) libdns.Record {
 	// For MX records, combine priority and value into Data
 	data := r.Value
 	if r.Type == "MX" && r.Priority != nil {
@@ -53,18 +53,19 @@ func toLibdnsRecord(r hostupRecord) libdns.Record {
 
 	return libdns.RR{
 		Type: r.Type,
-		Name: r.Name,
+		Name: libdns.RelativeName(r.Name, zoneName),
 		Data: data,
 		TTL:  time.Duration(r.TTL) * time.Second,
 	}
 }
 
 // toHostupRecord converts a libdns Record to a HostUp record request body.
-func toHostupRecord(r libdns.Record) hostupRecord {
+// zoneName is the zone this record belongs to (e.g., "example.com").
+func toHostupRecord(r libdns.Record, zoneName string) hostupRecord {
 	rr := r.RR()
 	hrec := hostupRecord{
 		Type:  rr.Type,
-		Name:  rr.Name,
+		Name:  libdns.AbsoluteName(rr.Name, zoneName),
 		Value: rr.Data,
 	}
 

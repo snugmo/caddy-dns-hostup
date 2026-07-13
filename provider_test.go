@@ -150,7 +150,7 @@ func TestSetRecords_Update(t *testing.T) {
 				_ = json.NewEncoder(w).Encode(hostupRecordsResponse{
 					Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 					Records: []hostupRecord{
-						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge", Value: "old-token", TTL: 120},
+						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge.example.com", Value: "old-token", TTL: 120},
 					},
 				})
 			case http.MethodPost:
@@ -204,7 +204,7 @@ func TestDeleteRecords(t *testing.T) {
 				_ = json.NewEncoder(w).Encode(hostupRecordsResponse{
 					Zone: hostupZone{ID: "zone_123", Name: "example.com"},
 					Records: []hostupRecord{
-						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge", Value: "token123", TTL: 120},
+						{ID: "rec_1", Type: "TXT", Name: "_acme-challenge.example.com", Value: "token123", TTL: 120},
 					},
 				})
 			}
@@ -240,11 +240,11 @@ func TestDeleteRecords(t *testing.T) {
 func TestFindMatchingRecord(t *testing.T) {
 	existing := []hostupRecord{
 		{ID: "rec_1", Type: "A", Name: "www.example.com", Value: "1.2.3.4"},
-		{ID: "rec_2", Type: "TXT", Name: "_acme-challenge", Value: "token123"},
+		{ID: "rec_2", Type: "TXT", Name: "_acme-challenge.example.com", Value: "token123"},
 	}
 
 	target := libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "token123"}
-	match := findMatchingRecord(existing, target)
+	match := findMatchingRecord(existing, target, "example.com")
 	if match == nil {
 		t.Fatal("expected match, got nil")
 	}
@@ -254,7 +254,7 @@ func TestFindMatchingRecord(t *testing.T) {
 
 	// No match
 	target2 := libdns.RR{Type: "TXT", Name: "_acme-challenge", Data: "different"}
-	match2 := findMatchingRecord(existing, target2)
+	match2 := findMatchingRecord(existing, target2, "example.com")
 	if match2 != nil {
 		t.Errorf("expected no match, got %+v", match2)
 	}

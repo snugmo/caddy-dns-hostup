@@ -8,6 +8,7 @@ import (
 )
 
 func TestToLibdnsRecord(t *testing.T) {
+	const zone = "example.com"
 	tests := []struct {
 		name  string
 		input hostupRecord
@@ -18,7 +19,7 @@ func TestToLibdnsRecord(t *testing.T) {
 			input: hostupRecord{
 				ID:    "drr_123",
 				Type:  "A",
-				Name:  "www",
+				Name:  "www.example.com",
 				Value: "192.0.2.1",
 				TTL:   3600,
 			},
@@ -30,11 +31,11 @@ func TestToLibdnsRecord(t *testing.T) {
 			},
 		},
 		{
-			name: "TXT record",
+			name: "TXT record at apex",
 			input: hostupRecord{
 				ID:    "drr_456",
 				Type:  "TXT",
-				Name:  "@",
+				Name:  "example.com",
 				Value: "v=spf1 include:_spf.google.com ~all",
 				TTL:   300,
 			},
@@ -50,7 +51,7 @@ func TestToLibdnsRecord(t *testing.T) {
 			input: hostupRecord{
 				ID:    "drr_789",
 				Type:  "CNAME",
-				Name:  "blog",
+				Name:  "blog.example.com",
 				Value: "blog.hostup.se",
 				TTL:   3600,
 			},
@@ -66,7 +67,7 @@ func TestToLibdnsRecord(t *testing.T) {
 			input: hostupRecord{
 				ID:       "drr_mx",
 				Type:     "MX",
-				Name:     "@",
+				Name:     "example.com",
 				Value:    "mail.example.com",
 				TTL:      3600,
 				Priority: func() *int { p := 10; return &p }(),
@@ -78,11 +79,27 @@ func TestToLibdnsRecord(t *testing.T) {
 				TTL:  3600 * time.Second,
 			},
 		},
+		{
+			name: "ACME challenge record",
+			input: hostupRecord{
+				ID:    "drr_acme",
+				Type:  "TXT",
+				Name:  "_acme-challenge.example.com",
+				Value: "token123",
+				TTL:   120,
+			},
+			want: libdns.RR{
+				Type: "TXT",
+				Name: "_acme-challenge",
+				Data: "token123",
+				TTL:  120 * time.Second,
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := toLibdnsRecord(tt.input)
+			got := toLibdnsRecord(tt.input, zone)
 			rr := got.RR()
 
 			if rr.Type != tt.want.Type {
@@ -102,6 +119,7 @@ func TestToLibdnsRecord(t *testing.T) {
 }
 
 func TestToHostupRecord(t *testing.T) {
+	const zone = "example.com"
 	priority := 10
 	tests := []struct {
 		name  string
@@ -118,7 +136,7 @@ func TestToHostupRecord(t *testing.T) {
 			},
 			want: hostupRecord{
 				Type:  "A",
-				Name:  "www",
+				Name:  "www.example.com",
 				Value: "192.0.2.1",
 				TTL:   3600,
 			},
@@ -133,7 +151,7 @@ func TestToHostupRecord(t *testing.T) {
 			},
 			want: hostupRecord{
 				Type:  "TXT",
-				Name:  "_acme-challenge",
+				Name:  "_acme-challenge.example.com",
 				Value: "abcd1234",
 				TTL:   120,
 			},
@@ -148,7 +166,7 @@ func TestToHostupRecord(t *testing.T) {
 			},
 			want: hostupRecord{
 				Type:     "MX",
-				Name:     "@",
+				Name:     "example.com",
 				Value:    "mail.example.com",
 				TTL:      3600,
 				Priority: &priority,
@@ -158,7 +176,7 @@ func TestToHostupRecord(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := toHostupRecord(tt.input)
+			got := toHostupRecord(tt.input, zone)
 
 			if got.Type != tt.want.Type {
 				t.Errorf("Type = %q, want %q", got.Type, tt.want.Type)
