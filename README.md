@@ -86,12 +86,15 @@ Requires Go 1.25+.
 go test -v ./...
 ```
 
-30 unit tests covering API client, record mapping, zone resolution, provider methods, and config parsing.
+11 unit tests covering Caddy module registration, provisioning, and Caddyfile parsing.
 
 ## Integration tests
 
+Integration tests (13 tests against the real HostUp API) live in the underlying [`github.com/libdns/hostup`](https://github.com/libdns/hostup) module:
+
 ```bash
-HOSTUP_API_TOKEN=your_token go test -v -tags=integration -run TestIntegration ./...
+cd $(go env GOPATH)/pkg/mod/github.com/libdns/hostup*
+HOSTUP_API_TOKEN=your_token go test -v -tags=integration ./...
 ```
 
-13 integration tests that exercise the full CRUD lifecycle against the real HostUp API. Tests create records with unique names and clean up after themselves.
+Tests create records with unique names and clean up after themselves. The test domain can be configured via `HOSTUP_TEST_DOMAIN` (default: `peach-hat.se`).
