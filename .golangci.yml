@@ -25,13 +25,20 @@ linters:
     - decorder
     - funcorder
     - funlen
+    - goprintffuncname
+    - inamedparam
+    - interfacebloat
+    - iotamixing
     - goconst
+    - dupl
     - asciicheck
     - bidichk
     - cyclop
     - gocyclo
     - gocognit
-    - dupl
+    - maintidx
+    - misspell
+    - mnd
 
   settings:
     gocognit:

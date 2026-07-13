@@ -14,7 +14,11 @@ import (
 )
 
 const (
-	apiBaseURL = "https://cloud.hostup.se/api/v2"
+	apiBaseURL     = "https://cloud.hostup.se/api/v2"
+	httpTimeout    = 30 * time.Second
+	retryDelayBase = 100 * time.Millisecond
+	serverErrCode  = 500
+	decimalBase    = 10
 )
 
 // APIClient handles HTTP requests to the HostUp API.
@@ -29,7 +33,7 @@ type APIClient struct {
 func NewAPIClient(apiToken string) *APIClient {
 	return &APIClient{
 		httpClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout: httpTimeout,
 		},
 		apiToken:  apiToken,
 		baseURL:   apiBaseURL,
@@ -72,7 +76,7 @@ func (c *APIClient) do(ctx context.Context, req *http.Request) (*http.Response, 
 	for attempt := range 3 {
 		if attempt > 0 {
 			select {
-			case <-time.After(time.Duration(attempt*100) * time.Millisecond):
+			case <-time.After(time.Duration(attempt) * retryDelayBase):
 			case <-ctx.Done():
 				return nil, ctx.Err()
 			}
@@ -98,7 +102,7 @@ func (c *APIClient) do(ctx context.Context, req *http.Request) (*http.Response, 
 		}
 
 		// Handle server errors (retryable)
-		if resp.StatusCode >= 500 {
+		if resp.StatusCode >= serverErrCode {
 			body, _ := io.ReadAll(resp.Body)
 			_ = resp.Body.Close()
 			lastErr = fmt.Errorf("server error %d: %s", resp.StatusCode, string(body))
@@ -187,7 +191,7 @@ func parseInt(s string) (int, error) {
 		if c < '0' || c > '9' {
 			return 0, fmt.Errorf("invalid integer: %s", s)
 		}
-		n = n*10 + int(c-'0')
+		n = n*decimalBase + int(c-'0')
 	}
 	return n, nil
 }
