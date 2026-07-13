@@ -31,7 +31,7 @@ func TestNewAPIClient(t *testing.T) {
 func TestAPIClient_SetHeaders(t *testing.T) {
 	client := NewAPIClient("test-token")
 
-	req, _ := http.NewRequest("GET", "https://example.com", nil)
+	req, _ := http.NewRequest(http.MethodGet, "https://example.com", nil)
 	client.setHeaders(req, nil)
 
 	if auth := req.Header.Get("Authorization"); auth != "Bearer test-token" {
@@ -45,7 +45,7 @@ func TestAPIClient_SetHeaders(t *testing.T) {
 	}
 
 	// POST request should have Content-Type
-	req2, _ := http.NewRequest("POST", "https://example.com", strings.NewReader("{}"))
+	req2, _ := http.NewRequest(http.MethodPost, "https://example.com", strings.NewReader("{}"))
 	client.setHeaders(req2, nil)
 	if ct := req2.Header.Get("Content-Type"); ct != "application/json" {
 		t.Errorf("Content-Type = %q, want %q", ct, "application/json")

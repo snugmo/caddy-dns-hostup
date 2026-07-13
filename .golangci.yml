@@ -8,6 +8,21 @@ linters:
     - staticcheck
     - unused
     - godoclint
+    - modernize
+    - godox
+    - gosec
+    - unused
+    - usestdlibvars
+    - usetesting
+    - wastedassign
+    - whitespace
+    - intrange
+    - grouper
+    - copyloopvar
+    - asciicheck
+    - bidichk
+    - cyclop
+    - gocyclo
 
   settings:
     godoclint:
