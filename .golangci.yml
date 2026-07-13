@@ -23,12 +23,19 @@ linters:
     - bidichk
     - cyclop
     - gocyclo
+    - goconst
 
   settings:
     godoclint:
       default: all
-      disable:
-        - require-doc
       options:
         max-len:
           length: 100
+  exclusions:
+    rules:
+      # Exclude some linters from running on tests files.
+      - path: _test\.go
+        linters:
+          - gocyclo
+          - goconst
+          - godoclint
