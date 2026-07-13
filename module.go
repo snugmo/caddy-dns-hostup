@@ -1,3 +1,4 @@
+// Package hostup provides a Caddy DNS provider module for HostUp (hostup.se).
 package hostup
 
 import (
