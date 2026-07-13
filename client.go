@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -17,8 +18,7 @@ const (
 	apiBaseURL     = "https://cloud.hostup.se/api/v2"
 	httpTimeout    = 30 * time.Second
 	retryDelayBase = 100 * time.Millisecond
-	serverErrCode  = 500
-	decimalBase    = 10
+	serverErrCode = 500
 )
 
 // APIClient handles HTTP requests to the HostUp API.
@@ -177,24 +177,13 @@ func (c *APIClient) setHeaders(req *http.Request, extra http.Header) {
 // parseRetryAfter extracts the retry duration from Retry-After header.
 func parseRetryAfter(header http.Header) time.Duration {
 	if val := header.Get("Retry-After"); val != "" {
-		if seconds, err := parseInt(val); err == nil {
+		if seconds, err := strconv.Atoi(val); err == nil {
 			return time.Duration(seconds) * time.Second
 		}
 	}
 	return 1 * time.Second // default retry delay
 }
 
-// parseInt is a simple integer parser for Retry-After header.
-func parseInt(s string) (int, error) {
-	var n int
-	for _, c := range s {
-		if c < '0' || c > '9' {
-			return 0, fmt.Errorf("invalid integer: %s", s)
-		}
-		n = n*decimalBase + int(c-'0')
-	}
-	return n, nil
-}
 
 // checkResponse checks the HTTP response and returns an error if it's not successful.
 func checkResponse(resp *http.Response) error {
