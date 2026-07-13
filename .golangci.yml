@@ -3,6 +3,7 @@ version: 2
 linters:
   enable:
     - errcheck
+    - errchkjson
     - govet
     - ineffassign
     - staticcheck
@@ -11,6 +12,8 @@ linters:
     - modernize
     - godox
     - gosec
+    - canonicalheader
+    - contextcheck
     - unused
     - usestdlibvars
     - usetesting
@@ -19,13 +22,20 @@ linters:
     - intrange
     - grouper
     - copyloopvar
+    - decorder
+    - funcorder
+    - funlen
+    - goconst
     - asciicheck
     - bidichk
     - cyclop
     - gocyclo
-    - goconst
+    - gocognit
+    - dupl
 
   settings:
+    gocognit:
+      min-complexity: 22
     godoclint:
       default: all
       options:
@@ -39,3 +49,5 @@ linters:
           - gocyclo
           - goconst
           - godoclint
+          - funlen
+          - gocognit
