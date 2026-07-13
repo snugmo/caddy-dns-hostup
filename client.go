@@ -1,3 +1,5 @@
+// Package hostup provides a Caddy DNS provider plugin for HostUp (hostup.se).
+// It implements full DNS record CRUD via the HostUp API for ACME DNS challenges.
 package hostup
 
 import (

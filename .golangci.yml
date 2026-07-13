@@ -1,0 +1,19 @@
+version: 2
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - godoclint
+
+  settings:
+    godoclint:
+      default: all
+      disable:
+        - require-doc
+      options:
+        max-len:
+          length: 100
