@@ -90,11 +90,10 @@ go test -v ./...
 
 ## Integration tests
 
-Integration tests (13 tests against the real HostUp API) live in the underlying [`github.com/libdns/hostup`](https://github.com/libdns/hostup) module:
+Integration tests (13 tests against the real HostUp API) live in the underlying [`github.com/libdns/hostup`](https://github.com/libdns/hostup) module. Run them there with:
 
 ```bash
-cd $(go env GOPATH)/pkg/mod/github.com/libdns/hostup*
-HOSTUP_API_TOKEN=your_token go test -v -tags=integration ./...
+HOSTUP_API_TOKEN=your_token HOSTUP_TEST_DOMAIN=example.com go test -v -tags=integration ./...
 ```
 
 Tests create records with unique names and clean up after themselves. The test domain can be configured via `HOSTUP_TEST_DOMAIN` (default: `peach-hat.se`).
