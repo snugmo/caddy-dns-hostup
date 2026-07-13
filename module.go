@@ -5,13 +5,12 @@ import (
 
 	"github.com/caddyserver/caddy/v2"
 	"github.com/caddyserver/caddy/v2/caddyconfig/caddyfile"
-	libdnstemplate "github.com/libdns/template"
+	libdns_hostup "github.com/libdns/hostup"
 )
 
 // Provider lets Caddy read and manipulate DNS records hosted by this DNS provider.
 type Provider struct {
-	*libdnstemplate.Provider
-	client *APIClient
+	*libdns_hostup.Provider
 }
 
 func init() {
@@ -22,7 +21,7 @@ func init() {
 func (Provider) CaddyModule() caddy.ModuleInfo {
 	return caddy.ModuleInfo{
 		ID:  "dns.providers.hostup",
-		New: func() caddy.Module { return &Provider{Provider: new(libdnstemplate.Provider)} },
+		New: func() caddy.Module { return &Provider{Provider: new(libdns_hostup.Provider)} },
 	}
 }
 
@@ -32,7 +31,6 @@ func (p *Provider) Provision(ctx caddy.Context) error {
 	if p.APIToken == "" {
 		return fmt.Errorf("missing API token")
 	}
-	p.client = NewAPIClient(p.APIToken)
 	return nil
 }
 

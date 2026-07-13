@@ -5,7 +5,7 @@ import (
 
 	"github.com/caddyserver/caddy/v2"
 	"github.com/caddyserver/caddy/v2/caddyconfig/caddyfile"
-	libdnstemplate "github.com/libdns/template"
+	libdns_hostup "github.com/libdns/hostup"
 )
 
 func TestProvision(t *testing.T) {
@@ -28,7 +28,7 @@ func TestProvision(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := &Provider{Provider: &libdnstemplate.Provider{}}
+			p := &Provider{Provider: &libdns_hostup.Provider{}}
 			p.APIToken = tt.token
 
 			ctx := caddy.Context{}
@@ -42,7 +42,7 @@ func TestProvision(t *testing.T) {
 }
 
 func TestProvisionEnvReplacement(t *testing.T) {
-	p := &Provider{Provider: &libdnstemplate.Provider{}}
+	p := &Provider{Provider: &libdns_hostup.Provider{}}
 	p.APIToken = "{env.HOSTUP_API_TOKEN}"
 
 	// Note: Caddy's replacer resolves env vars at runtime
@@ -110,7 +110,7 @@ func TestUnmarshalCaddyfile(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := &Provider{Provider: &libdnstemplate.Provider{}}
+			p := &Provider{Provider: &libdns_hostup.Provider{}}
 			d := caddyfile.NewTestDispenser(tt.input)
 			err := p.UnmarshalCaddyfile(d)
 
