@@ -18,7 +18,6 @@ const (
 	apiBaseURL     = "https://cloud.hostup.se/api/v2"
 	httpTimeout    = 30 * time.Second
 	retryDelayBase = 100 * time.Millisecond
-	serverErrCode = 500
 )
 
 // APIClient handles HTTP requests to the HostUp API.
@@ -102,7 +101,7 @@ func (c *APIClient) do(ctx context.Context, req *http.Request) (*http.Response, 
 		}
 
 		// Handle server errors (retryable)
-		if resp.StatusCode >= serverErrCode {
+		if resp.StatusCode >= http.StatusInternalServerError {
 			body, _ := io.ReadAll(resp.Body)
 			_ = resp.Body.Close()
 			lastErr = fmt.Errorf("server error %d: %s", resp.StatusCode, string(body))
