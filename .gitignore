@@ -1,3 +1,4 @@
 .crush/
 /caddy
 go.work
+go.work.sum
