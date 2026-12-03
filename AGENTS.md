@@ -15,7 +15,7 @@ Caddy DNS provider plugin for **HostUp** (hostup.se). Thin Caddy wrapper around 
 | Format | `gofmt -w .` |
 | Tidy deps | `go mod tidy` |
 | Test | `go test -v ./...` (11 tests, ~0.1s) |
-| Lint | `/go/bin/golangci-lint run` (v2.12.2, go1.25.1) |
+| Lint | `/go/bin/golangci-lint run` (v2.15.0, go1.27.4) |
 
 ## Architecture
 
@@ -41,8 +41,9 @@ This module provides Caddy integration (registration, config parsing, env var re
 
 ## Conventions & Gotchas
 
-- **`caddy/v2` at `v2.11.4`** — bumped from v2.4.1. Fully compatible with Go 1.25+.
-- **`github.com/libdns/hostup` at `v0.0.0`** — local replace directive points to `../../libdns/hostup` for local development.
+- **`caddy/v2` at `v2.11.9`** — bumped from v2.11.4 (previously v2.4.1). Requires Go 1.27+ (`go 1.27.3` directive).
+- **`quic-go` at `v0.64.1`** — newest upstream is v0.66.0, but v0.65.0+ moved `qlog.DefaultConnectionTracer` out of `http3/qlog`, breaking caddy v2.11.9. Do not bump past v0.64.x until caddy does.
+- **`github.com/libdns/hostup` at `v0.2.0`** — newest published. The working repo is the Codeberg fork `r5t/libdns-hostup` (the GitHub mirror no longer serves the module); for local development use a gitignored `go.work` with `replace github.com/libdns/hostup => ../libdns-hostup`.
 - **`Provision()` does env var replacement** — uses `caddy.NewReplacer().ReplaceAll()` to resolve `{env.VAR}` syntax in `APIToken`.
 - **Interface guards at bottom of `module.go`** — verify `Provider` implements `caddyfile.Unmarshaler` and `caddy.Provisioner`.
 - **`UnmarshalCaddyfile` enforces single API token** — rejects extra args and duplicate `api_token` directives.

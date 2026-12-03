@@ -78,7 +78,7 @@ xcaddy build --with github.com/caddy-dns/hostup
 caddy add-package github.com/caddy-dns/hostup
 ```
 
-Requires Go 1.25+.
+Requires Go 1.27+.
 
 ## Testing
 
@@ -90,7 +90,7 @@ go test -v ./...
 
 ## Integration tests
 
-Integration tests (13 tests against the real HostUp API) live in the underlying [`github.com/libdns/hostup`](https://github.com/libdns/hostup) module. Run them there with:
+Integration tests (13 tests against the real HostUp API) live in the underlying `github.com/libdns/hostup` module (working repo: [r5t/libdns-hostup](https://codeberg.org/r5t/libdns-hostup)). Run them there with:
 
 ```bash
 HOSTUP_API_TOKEN=your_token HOSTUP_TEST_DOMAIN=example.com go test -v -tags=integration ./...
