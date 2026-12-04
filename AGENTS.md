@@ -43,7 +43,7 @@ This module provides Caddy integration (registration, config parsing, env var re
 
 - **`caddy/v2` at `v2.11.9`** — bumped from v2.11.4 (previously v2.4.1). Requires Go 1.27+ (`go 1.27.3` directive).
 - **`quic-go` at `v0.64.1`** — newest upstream is v0.66.0, but v0.65.0+ moved `qlog.DefaultConnectionTracer` out of `http3/qlog`, breaking caddy v2.11.9. Do not bump past v0.64.x until caddy does.
-- **`github.com/libdns/hostup` at `v0.2.0`** — newest published. The working repo is the Codeberg fork `r5t/libdns-hostup` (the GitHub mirror no longer serves the module); for local development use a gitignored `go.work` with `replace github.com/libdns/hostup => ../libdns-hostup`.
+- **`github.com/libdns/hostup` at `v0.3.0`** — sourced from the GitHub fork `github.com/snugmo/libdns-hostup` (still declares module path `github.com/libdns/hostup`), wired up with `replace github.com/libdns/hostup => github.com/snugmo/libdns-hostup v0.3.0` in `go.mod` (and mirrored in the gitignored `go.work`). Do not remove the replace: upstream does not serve v0.3.0.
 - **`Provision()` does env var replacement** — uses `caddy.NewReplacer().ReplaceAll()` to resolve `{env.VAR}` syntax in `APIToken`.
 - **Interface guards at bottom of `module.go`** — verify `Provider` implements `caddyfile.Unmarshaler` and `caddy.Provisioner`.
 - **`UnmarshalCaddyfile` enforces single API token** — rejects extra args and duplicate `api_token` directives.
