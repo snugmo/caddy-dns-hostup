@@ -1,10 +1,10 @@
 module github.com/caddy-dns/hostup
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/caddyserver/caddy/v2 v2.11.9
-	github.com/libdns/hostup v0.2.0
+	github.com/libdns/hostup v0.3.0
 )
 
 require (
@@ -43,3 +43,5 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+replace github.com/libdns/hostup => github.com/snugmo/libdns-hostup v0.3.0

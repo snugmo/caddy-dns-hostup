@@ -22,8 +22,6 @@ github.com/letsencrypt/challtestsrv v1.5.0 h1:eQDF0d8MTQabvCzE5YOjOvVqCeEXO0Fqq2
 github.com/letsencrypt/challtestsrv v1.5.0/go.mod h1:rzdCMOi7Vd4iNPQ8kjcQitB6gBbTptZ8Rltwg34+Y8U=
 github.com/letsencrypt/pebble/v2 v2.10.3 h1:Zg/Rq9T8FvNMvfLvi3k+dXmrwgDnG9neRpeaJY2hwVM=
 github.com/letsencrypt/pebble/v2 v2.10.3/go.mod h1:t86OY665ATaOG3amRg83FSFMp7/L8MWjvlzBFmXANYc=
-github.com/libdns/hostup v0.2.0 h1:Pf5EYWjuLI6IezYfCeVfMLk4dtW9uEn2dfOjfWvrid0=
-github.com/libdns/hostup v0.2.0/go.mod h1:KxMYXKCxCGIKw5oCcSrXyN0NmIHo7cURtmZG+3SQek0=
 github.com/libdns/libdns v1.1.1 h1:wPrHrXILoSHKWJKGd0EiAVmiJbFShguILTg9leS/P/U=
 github.com/libdns/libdns v1.1.1/go.mod h1:4Bj9+5CQiNMVGf87wjX4CY3HQJypUHRuLvlsfsZqLWQ=
 github.com/mholt/acmez/v3 v3.1.7 h1:XTqpuUcRdRoIBuDoI+M4mCnRnPTPN4rqH3Mb723Rg4U=
@@ -48,6 +46,8 @@ github.com/quic-go/qpack v0.6.0 h1:g7W+BMYynC1LbYLSqRt8PBg5Tgwxn214ZZR34VIOjz8=
 github.com/quic-go/qpack v0.6.0/go.mod h1:lUpLKChi8njB4ty2bFLX2x4gzDqXwUpaO1DP9qMDZII=
 github.com/quic-go/quic-go v0.64.1 h1:BCNTP+6x6++OPKrGST2FR3f1tycx8O3QOA3QQv09g70=
 github.com/quic-go/quic-go v0.64.1/go.mod h1:RAro2j2yN9a9EiPACLHT9IB2NXCvGQmmo/alT0yYI0w=
+github.com/snugmo/libdns-hostup v0.3.0 h1:qSxHM0MaOg6olcMP+m6db2NIxipCMifGcGibPVlPOT8=
+github.com/snugmo/libdns-hostup v0.3.0/go.mod h1:X1EZKpgCHUBvqZCK11vmxguIS8EVjFDcvBFDlRnN9zA=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/zeebo/assert v1.3.1 h1:vukIABvugfNMZMQO1ABsyQDJDTVQbn+LWSMy1ol1h6A=
