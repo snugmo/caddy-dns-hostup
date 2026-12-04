@@ -68,19 +68,23 @@ jobs:
         id: args
         run: |
           # The caddy core version is pinned in go.mod's require
-          # directive and the libdns fork version in its replace
-          # directive; keep the image build in sync with the module
-          # requirements.
+          # directive; the Go toolchain version in its go directive.
           caddy_ref="$(go mod edit -json | jq -r '.Require[]? | select(.Path == "github.com/caddyserver/caddy/v2") | .Version // empty')"
           caddy_ref="${caddy_ref:-v2.11.9}"
+          go_version="$(go mod edit -json | jq -r '.Go // empty')"
+          go_version="${go_version:-1.27.4}"
+          # image-build/go.mod pins its own copy of the caddy require;
+          # fail the build if it drifts, since the final image's base
+          # is chosen from this (root) version.
+          image_build_caddy="$(cd image-build && go mod edit -json | jq -r '.Require[]? | select(.Path == "github.com/caddyserver/caddy/v2") | .Version // empty')"
+          if [ "$image_build_caddy" != "$caddy_ref" ]; then
+            echo "image-build/go.mod pins caddy ${image_build_caddy}, root go.mod pins ${caddy_ref}" >&2
+            exit 1
+          fi
           # Docker image tags omit the leading v of Go module versions.
           caddy_ref="${caddy_ref#v}"
-          libdns_ref="$(go mod edit -json | jq -r '.Replace[]? | select(.Old.Path == "github.com/libdns/hostup") | .New.Version // empty')"
-          libdns_ref="${libdns_ref:-latest}"
-          echo "caddy_ref=$caddy_ref"
-          echo "libdns_ref=$libdns_ref"
           echo "caddy=$caddy_ref" >> "$GITHUB_OUTPUT"
-          echo "libdns=$libdns_ref" >> "$GITHUB_OUTPUT"
+          echo "golang=$go_version" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
@@ -100,16 +104,20 @@ jobs:
           context: .
           file: Containerfile
           push: true
+          # The builder stage is pinned to the build host's
+          # architecture (BUILDPLATFORM) and cross-compiles for the
+          # target: Caddy is pure Go, so every target compiles natively
+          # without emulation.
+          platforms: |
+            linux/amd64
+            linux/arm64
           build-args: |
+            GO_VERSION=${{ steps.args.outputs.golang }}
             CADDY_DNS_PROVIDER_TAG=${{ github.ref_name }}
-            LIBDNS_PROVIDER_TAG=${{ steps.args.outputs.libdns }}
-          # Pin the rolling caddy:2 / caddy:2-builder references in the
-          # Containerfile to the go.mod version; the pinned builder
-          # image carries the matching CADDY_VERSION env var, which
-          # pins the xcaddy build.
+          # Pin the rolling caddy:2 reference in the Containerfile to
+          # the go.mod version.
           build-contexts: |
             caddy:2=docker-image://caddy:${{ steps.args.outputs.caddy }}
-            caddy:2-builder=docker-image://caddy:${{ steps.args.outputs.caddy }}-builder
           tags: |
             ${{ env.IMAGE }}:${{ github.ref_name }}
             ${{ env.IMAGE }}:latest
