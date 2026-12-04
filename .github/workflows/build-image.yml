@@ -4,12 +4,46 @@ on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: read
+
 env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
-  build-image:
+  # The same test and lint jobs as the CI workflow on main, so a tag
+  # built from a red commit cannot produce an image. The image job
+  # needs test only (mirroring the CI workflow's jobs): a tag with a
+  # lint failure is still shipped, lint stays advisory at release time.
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test
+        run: go test ./...
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+
+  build-image:
+    needs: [test]
+    runs-on: ubuntu-latest
+    # This job-level block replaces the top-level permissions for this
+    # job, so it must list everything the job needs:
+    #   contents: read   check out the source and the Containerfile
+    #   packages: write  push the image to GHCR
     permissions:
       contents: read
       packages: write
