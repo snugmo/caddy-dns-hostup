@@ -1,6 +1,6 @@
 # CI
 
-`.github/workflows/ci.yaml` runs on every push to `main` and is the standing gate for the branch; `.github/workflows/build-image.yml` runs on every tag push and builds and pushes the Caddy image. This document holds the rationale for both; keep it in sync when either workflow changes.
+`.github/workflows/ci.yaml` runs on every push to `main` and is the standing gate for the branch; on every tag push, `.github/workflows/build-image.yml` builds and pushes the Caddy image and `.github/workflows/release.yaml` publishes a GitHub Release for the tag. This document holds the rationale for all three; keep it in sync when any workflow changes.
 
 ## ci.yaml
 
@@ -31,10 +31,24 @@ The two build args follow the same source-of-truth pattern: `LIBDNS_PROVIDER_TAG
 
 The image tags keep the leading `v` of the git tag (`...:v0.1.0`, plus `latest`).
 
+## release.yaml
+
+### Jobs
+
+| Job | What it runs | When |
+|---|---|---|
+| `test` | `go test ./...` | always |
+| `lint` | golangci-lint v2.15.0 | always |
+| `release` | publishes a GitHub Release for the tag (softprops/action-gh-release) | after `test` only |
+
+Only `release` waits on `test`: the unit tests are what must pass before a tagged commit becomes a release. `lint` runs in parallel and does not block, so a tag push gets the same full picture as a push to `main` — without blocking the publish. (On a tag push, build-image.yml runs its own copies of `test` and `lint` in parallel: workflows cannot depend across each other, so the duplication is deliberate and costs a few seconds.)
+
+The release carries no assets: this repo's artifacts are the Caddy image (pushed to GHCR by build-image.yml) and the Go module itself (consumed via `go get`/`go.mod`), so the release is a versioned marker with notes. The body is the annotated tag's message — the curated release notes; a lightweight tag (no message of its own) falls back to GitHub's auto-generated notes, a fallback rather than a substitute. The `softprops/action-gh-release` pin is the same commit flue's and libdns-hostup's release workflows use; that commit is the repo's `v3.0.3` (verified 2026-12-04 — the floating `v3` tag has moved on since the pin was reviewed, which is why the SHA is what binds).
+
 ## Configuration choices
 
 - **Runners pinned to `ubuntu-26.04`** — `ubuntu-latest` is a moving target (it migrated to 26.04 in stages from 2026-10-19; github.com/actions/runner-images#14748). The OS/kernel/toolchain under the build should be a reviewed, dated change rather than a silent one; adopt a newer runner deliberately in a later change.
-- **Actions pinned to commit SHAs** — a mutable tag on a third-party repo is a supply-chain hole; the SHA makes each run auditable down to the exact action code that ran. The tag each SHA came from is kept in the trailing `# vN` comment next to it in the workflow. Re-pinning is a deliberate, reviewed change. The `checkout`, `setup-go`, and `golangci-lint-action` pins match the sibling repos (flue, libdns-hostup); the `setup-buildx-action` and `build-push-action` pins match flue's image workflow — the shared, reviewed pins are the provenance.
+- **Actions pinned to commit SHAs** — a mutable tag on a third-party repo is a supply-chain hole; the SHA makes each run auditable down to the exact action code that ran. The tag each SHA came from is kept in the trailing `# vN` comment next to it in the workflow. Re-pinning is a deliberate, reviewed change. The `checkout`, `setup-go`, `golangci-lint-action`, and `softprops/action-gh-release` pins match the sibling repos (flue, libdns-hostup); the `setup-buildx-action` and `build-push-action` pins match flue's image workflow — the shared, reviewed pins are the provenance.
 - **`persist-credentials: false` on every checkout** — nothing in the workflows pushes to the git remote, and the image job's build context is the workspace itself, so the GITHUB_TOKEN never sits in `.git/config` inside a directory that gets tarred into the image.
 - **`permissions: contents: read` at the top level** — least privilege. A job that needs more gets an explicit job-level block, which *replaces* the top-level one, so it must re-list everything the job needs (the image job: `contents: read` plus `packages: write` for the GHCR push).
 - **`go-version-file: go.mod`** — the toolchain follows the module's `go` directive instead of a version hardcoded in the workflow.
