@@ -21,7 +21,7 @@
 | `lint` | golangci-lint v2.15.0 | always |
 | `build-image` | xcaddy build of the Containerfile, pushed to `ghcr.io/${{ github.repository }}` as `:tag` and `:latest` | after `test` only: a tagged commit whose unit tests fail does not produce an image. `lint` runs in parallel but does not block, so a tag with a lint failure is still shipped — lint stays advisory at release time, matching the sibling repos' design |
 
-The `test` and `lint` jobs mirror ci.yaml verbatim — same pinned actions, commands, and linter version — so a commit that passes here passes there.
+The `test` and `lint` jobs mirror ci.yaml verbatim — same pinned actions, commands, and linter version — so a commit that passes here passes there. The image job logs in to GHCR explicitly (`docker/login-action` with the workflow token): build-push-action v7 has no auth handling of its own, so without the login step the push attempts an anonymous token and fails with a 403 — the same explicit login flue's image workflow runs.
 
 ### The Caddy version pin
 
@@ -48,7 +48,7 @@ The release carries no assets: this repo's artifacts are the Caddy image (pushed
 ## Configuration choices
 
 - **Runners pinned to `ubuntu-26.04`** — `ubuntu-latest` is a moving target (it migrated to 26.04 in stages from 2026-10-19; github.com/actions/runner-images#14748). The OS/kernel/toolchain under the build should be a reviewed, dated change rather than a silent one; adopt a newer runner deliberately in a later change.
-- **Actions pinned to commit SHAs** — a mutable tag on a third-party repo is a supply-chain hole; the SHA makes each run auditable down to the exact action code that ran. The tag each SHA came from is kept in the trailing `# vN` comment next to it in the workflow. Re-pinning is a deliberate, reviewed change. The `checkout`, `setup-go`, `golangci-lint-action`, and `softprops/action-gh-release` pins match the sibling repos (flue, libdns-hostup); the `setup-buildx-action` and `build-push-action` pins match flue's image workflow — the shared, reviewed pins are the provenance.
+- **Actions pinned to commit SHAs** — a mutable tag on a third-party repo is a supply-chain hole; the SHA makes each run auditable down to the exact action code that ran. The tag each SHA came from is kept in the trailing `# vN` comment next to it in the workflow. Re-pinning is a deliberate, reviewed change. The `checkout`, `setup-go`, `golangci-lint-action`, and `softprops/action-gh-release` pins match the sibling repos (flue, libdns-hostup); the `setup-buildx-action`, `login-action`, and `build-push-action` pins match flue's image workflow — the shared, reviewed pins are the provenance.
 - **`persist-credentials: false` on every checkout** — nothing in the workflows pushes to the git remote, and the image job's build context is the workspace itself, so the GITHUB_TOKEN never sits in `.git/config` inside a directory that gets tarred into the image.
 - **`permissions: contents: read` at the top level** — least privilege. A job that needs more gets an explicit job-level block, which *replaces* the top-level one, so it must re-list everything the job needs (the image job: `contents: read` plus `packages: write` for the GHCR push).
 - **`go-version-file: go.mod`** — the toolchain follows the module's `go` directive instead of a version hardcoded in the workflow.
