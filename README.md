@@ -68,17 +68,31 @@ A, AAAA, CNAME, MX, TXT, NS, SRV, CAA
 
 ## Building
 
-To add this module to Caddy, build using `xcaddy` or `caddy add-package`:
+Pre-built Caddy images with this module included are published to the
+GitHub Container Registry for each release (multi-arch,
+`linux/amd64` and `linux/arm64`):
 
 ```bash
-# Using xcaddy
-xcaddy build --with github.com/caddy-dns/hostup
-
-# Using caddy add-package
-caddy add-package github.com/caddy-dns/hostup
+docker pull ghcr.io/snugmo/caddy-dns-hostup:v0.1.0
 ```
 
-Requires Go 1.27+.
+To build the module into your own Caddy instead, use `xcaddy`:
+
+```bash
+xcaddy build \
+  --with github.com/caddy-dns/hostup=github.com/snugmo/caddy-dns-hostup@v0.1.0 \
+  --replace github.com/libdns/hostup=github.com/snugmo/libdns-hostup@v0.3.0
+```
+
+The `--with` indirection is needed because the declared module path
+`github.com/caddy-dns/hostup` has no repository of its own — the build
+sources the plugin from this repo's GitHub mirror at the release tag
+named (use the latest release tag). The `--replace` is needed because
+the libdns module is only served from its `snugmo/libdns-hostup` fork.
+Both are the same replaces this repo's `go.mod` files use, so a build
+matches what the CI image contains.
+
+Requires Go 1.27.4+.
 
 ## Testing
 
