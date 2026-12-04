@@ -1,0 +1,67 @@
+name: build-image
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "caddy-dns-hostup ref to build from (tag, branch, or commit SHA)"
+        required: true
+        default: "main"
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Resolve build args
+        id: args
+        run: |
+          case "${{ github.event_name }}" in
+            push)
+              # A release tag triggered this build: build that exact ref.
+              plugin_ref="${GITHUB_REF_NAME}"
+              ;;
+            pull_request)
+              plugin_ref="${{ github.event.pull_request.head.sha }}"
+              ;;
+            workflow_dispatch)
+              plugin_ref="${{ inputs.version }}"
+              ;;
+          esac
+          # The libdns fork version is pinned in go.mod's replace directive;
+          # keep the image build in sync with the module requirements.
+          libdns_ref="$(go mod edit -json | jq -r '.Replace[]? | select(.Old.Path == "github.com/libdns/hostup") | .New.Version // empty')"
+          libdns_ref="${libdns_ref:-latest}"
+          echo "plugin_ref=$plugin_ref"
+          echo "libdns_ref=$libdns_ref"
+          echo "plugin=$plugin_ref" >> "$GITHUB_OUTPUT"
+          echo "libdns=$libdns_ref" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          push: ${{ github.event_name == 'push' }}
+          build-args: |
+            CADDY_DNS_PROVIDER_TAG=${{ steps.args.outputs.plugin }}
+            LIBDNS_PROVIDER_TAG=${{ steps.args.outputs.libdns }}
+          tags: |
+            ${{ startsWith(github.ref, 'refs/tags/') && format('{0}:{1}', env.IMAGE, github.ref_name) || '' }}
+            ${{ env.IMAGE }}:latest
