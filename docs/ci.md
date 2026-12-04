@@ -39,11 +39,11 @@ The image tags keep the leading `v` of the git tag (`...:v0.1.0`, plus `latest`)
 |---|---|---|
 | `test` | `go test ./...` | always |
 | `lint` | golangci-lint v2.15.0 | always |
-| `release` | publishes a GitHub Release for the tag (softprops/action-gh-release) | after `test` only |
+| `release` | publishes a GitHub Release for the tag (softprops/action-gh-release); for lightweight tags, appends the image reference to the auto-generated notes | after `test` only |
 
 Only `release` waits on `test`: the unit tests are what must pass before a tagged commit becomes a release. `lint` runs in parallel and does not block, so a tag push gets the same full picture as a push to `main` — without blocking the publish. (On a tag push, build-image.yml runs its own copies of `test` and `lint` in parallel: workflows cannot depend across each other, so the duplication is deliberate and costs a few seconds.)
 
-The release carries no assets: this repo's artifacts are the Caddy image (pushed to GHCR by build-image.yml) and the Go module itself (consumed via `go get`/`go.mod`), so the release is a versioned marker with notes. The body is the annotated tag's message — the curated release notes; a lightweight tag (no message of its own) falls back to GitHub's auto-generated notes, a fallback rather than a substitute. The `softprops/action-gh-release` pin is the same commit flue's and libdns-hostup's release workflows use; that commit is the repo's `v3.0.3` (verified 2026-12-04 — the floating `v3` tag has moved on since the pin was reviewed, which is why the SHA is what binds).
+The release carries no assets: this repo's artifacts are the Caddy image (pushed to GHCR by build-image.yml) and the Go module itself (consumed via `go get`/`go.mod`), so the release is a versioned marker with notes. The body is the annotated tag's message — the curated release notes; a lightweight tag (no message of its own) falls back to GitHub's auto-generated notes, a fallback rather than a substitute. In both cases the notes end with the image reference in a code block (`ghcr.io/<repo>:<tag>`) so a reader can copy-paste it into a pull: for an annotated tag the line is appended when the notes file is written; for a lightweight tag a follow-up step fetches the published auto-generated notes, appends the same line, and rewrites the body — softprops' `body` input cannot produce a trailing line, since it is pre-pended to the generated notes. The `softprops/action-gh-release` pin is the same commit flue's and libdns-hostup's release workflows use; that commit is the repo's `v3.0.3` (verified 2026-12-04 — the floating `v3` tag has moved on since the pin was reviewed, which is why the SHA is what binds).
 
 ## Configuration choices
 
