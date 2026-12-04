@@ -1,26 +1,6 @@
-# CI — run the tests and the linters when anything is pushed to the
-# main branch.
-#
-# The image workflow (build-image.yml) only runs when a tag is pushed, so
-# this is the standing gate for main. Both jobs mirror the Release
-# workflow's test and lint jobs — same pinned actions, commands, and
-# linter version with the repo's .golangci.yml — so a commit that passes
-# here passes there.
-#
-# Runs on ubuntu-26.04, pinned (not ubuntu-latest): ubuntu-latest
-# migrates between LTS releases in stages (24.04 to 26.04, in progress
-# from 2026-10-19, github.com/actions/runner-images#14748), which would
-# turn the runner image into a moving target. Pinning keeps the gate
-# stable; adopt a newer runner deliberately in a later change.
-#
-# Actions are pinned to commit SHAs (the tag the SHA came from is kept
-# in a trailing comment): a mutable tag on a third-party repo is a
-# supply-chain hole, and the SHAs make each run auditable down to the
-# exact action code that ran. Re-pinning is a deliberate, reviewed change.
-#
-# The checkout uses persist-credentials: false: nothing in this workflow
-# pushes to the git remote, so the GITHUB_TOKEN never sits in .git/config
-# inside a workspace.
+# CI — the standing gate for main: unit tests and lint. Rationale for
+# the runner pinning, SHA-pinned actions, and credential choices:
+# docs/ci.md.
 name: CI
 
 on:

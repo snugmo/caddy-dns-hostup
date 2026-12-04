@@ -1,31 +1,7 @@
 # Image — build and push the Caddy image with the hostup DNS plugin
-# when a git tag is pushed.
-#
-# The caddy core is pinned via build contexts: the Containerfile
-# references the rolling caddy:2 / caddy:2-builder images, and this
-# workflow replaces those references with the version go.mod requires;
-# the pinned builder image carries the matching CADDY_VERSION env var,
-# which pins the xcaddy build. The libdns fork version comes from
-# go.mod's replace directive.
-#
-# Runs on ubuntu-26.04, pinned (not ubuntu-latest): ubuntu-latest
-# migrates between LTS releases in stages (24.04 to 26.04, in progress
-# from 2026-10-19, github.com/actions/runner-images#14748), which would
-# turn the runner image into a moving target mid-release. Pinning keeps
-# the build reproducible; adopt a newer runner deliberately in a later
-# change.
-#
-# Every action is pinned to a commit SHA (the tag the SHA came from is
-# kept in a trailing comment): a mutable tag on a third-party repo is a
-# supply-chain hole, and the SHAs make each release auditable down to
-# the exact action code that ran. Re-pinning is a deliberate, reviewed
-# change. The Node 24 majors (the older ones run on the deprecated
-# Node 20 runtime) are the baseline.
-#
-# The checkouts use persist-credentials: false: no job pushes to the
-# git remote, and the image job's build context is the workspace
-# itself, so the GITHUB_TOKEN never sits in .git/config inside a
-# directory that gets tarred into the image.
+# when a git tag is pushed. Rationale for the runner pinning,
+# SHA-pinned actions, credential choices, and the Caddy version pin:
+# docs/ci.md.
 name: build-image
 
 on:
