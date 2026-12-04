@@ -56,15 +56,20 @@ jobs:
       # release notes). GitHub's auto-generated notes (a changelog
       # link and a commit list) are not a substitute, so softprops'
       # generate_release_notes stays on only for lightweight tags
-      # that carry no message of their own. Either way the notes end
-      # with the image reference in a code block, so a reader can
-      # copy-paste `ghcr.io/<repo>:<tag>` straight into a pull.
+      # that carry no message of their own.
       - name: Read the tag's release notes
         id: notes
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           image="ghcr.io/${GITHUB_REPOSITORY}:${tag}"
+          # The image reference leads the notes in a code block, so a
+          # reader can copy-paste it straight into a pull. Leading is
+          # the one position a single publish can guarantee for both
+          # tag types: softprops places the body before the
+          # auto-generated notes, so the same file works prepended
+          # (lightweight) or as the whole body (annotated).
+          printf 'Image:\n\n```\n%s\n```\n\n' "$image" > release-notes.md
           # Make sure the annotated tag object itself is present,
           # not just the commit it points at (a lightweight tag
           # fetches only the commit).
@@ -72,27 +77,11 @@ jobs:
           if [[ "$(git cat-file -t "refs/tags/${tag}")" == "tag" ]]; then
             # The tag object is a header (object/type/tag/tagger),
             # one blank line, then the message: keep the message.
-            git cat-file -p "refs/tags/${tag}" | sed -n '/^$/,$p' | tail -n +2 > release-notes.md
-            printf '\nImage:\n\n```\n%s\n```\n' "$image" >> release-notes.md
-            echo "file=release-notes.md" >> "$GITHUB_OUTPUT"
+            git cat-file -p "refs/tags/${tag}" | sed -n '/^$/,$p' | tail -n +2 >> release-notes.md
             echo "annotated=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "file=release-notes.md" >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           body_path: ${{ steps.notes.outputs.file }}
           generate_release_notes: ${{ steps.notes.outputs.annotated == 'true' && 'false' || 'true' }}
-      # For a lightweight tag the published body is GitHub's
-      # auto-generated notes; the image reference goes to its bottom.
-      # softprops' body input cannot do that — it is pre-pended to the
-      # generated notes — so the notes are fetched back, the reference
-      # appended, and the body rewritten. On re-runs generate_release_notes
-      # replaces the body with fresh notes first, so no line is doubled.
-      - name: Append the image reference to the release notes
-        if: steps.notes.outputs.annotated != 'true'
-        run: |
-          set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
-          image="ghcr.io/${GITHUB_REPOSITORY}:${tag}"
-          gh release view "${tag}" --json body --jq .body > release-notes.md
-          printf '\nImage:\n\n```\n%s\n```\n' "$image" >> release-notes.md
-          gh release edit "${tag}" --notes-file release-notes.md
