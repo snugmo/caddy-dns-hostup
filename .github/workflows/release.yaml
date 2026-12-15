@@ -1,6 +1,5 @@
 # Release — publish a GitHub Release for the tag when a git tag is
-# pushed. Rationale for the runner pinning, SHA-pinned actions, and
-# credential choices: docs/ci.md.
+# pushed. Rationale for the pins: docs/ci.md.
 name: Release
 
 on:
@@ -41,43 +40,32 @@ jobs:
   release:
     needs: [test]
     runs-on: ubuntu-26.04
-    # This job-level block replaces the top-level permissions for this
-    # job. `contents: write` publishes the release and subsumes the
-    # read the checkout below needs.
+    # Replaces the top-level permissions: contents: write publishes
+    # the release (and covers the checkout's read).
     permissions:
       contents: write
     steps:
-      # The tag's commit — and, via the fetch in the next step, the
-      # annotated tag's message: the release body comes from the tag.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      # The release body is the annotated tag's message (the curated
-      # release notes). GitHub's auto-generated notes (a changelog
-      # link and a commit list) are not a substitute, so softprops'
-      # generate_release_notes stays on only for lightweight tags
-      # that carry no message of their own.
+      # Release body = the annotated tag's message, with the image
+      # reference prepended. Auto-generated notes are a fallback for
+      # lightweight tags only. Rationale in docs/ci.md.
       - name: Read the tag's release notes
         id: notes
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           image="ghcr.io/${GITHUB_REPOSITORY}:${tag}"
-          # The image reference leads the notes in a code block, so a
-          # reader can copy-paste it straight into a pull. Leading is
-          # the one position a single publish can guarantee for both
-          # tag types: softprops places the body before the
-          # auto-generated notes, so the same file works prepended
-          # (lightweight) or as the whole body (annotated).
-          # shellcheck disable=SC2016  # the single quotes are the point: %s is printf's format spec, not shell expansion
+          # Image reference first so it is always at the top of the
+          # body, whichever publish path softprops takes.
+          # shellcheck disable=SC2016  # single quotes are intentional: %s is printf's format spec
           printf 'Image:\n\n```\n%s\n```\n\n' "$image" > release-notes.md
-          # Make sure the annotated tag object itself is present,
-          # not just the commit it points at (a lightweight tag
-          # fetches only the commit).
+          # Checkout fetches the commit, not the tag object; fetch it
+          # explicitly so annotated messages are readable below.
           git fetch origin "refs/tags/${tag}:refs/tags/${tag}" --force
           if [[ "$(git cat-file -t "refs/tags/${tag}")" == "tag" ]]; then
-            # The tag object is a header (object/type/tag/tagger),
-            # one blank line, then the message: keep the message.
+            # Tag object = header, blank line, then the message: keep the message.
             git cat-file -p "refs/tags/${tag}" | sed -n '/^$/,$p' | tail -n +2 >> release-notes.md
             echo "annotated=true" >> "$GITHUB_OUTPUT"
           fi

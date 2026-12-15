@@ -45,12 +45,9 @@ func TestProvisionEnvReplacement(t *testing.T) {
 	p := &Provider{Provider: &libdns_hostup.Provider{}}
 	p.APIToken = "{env.HOSTUP_API_TOKEN}"
 
-	// Note: Caddy's replacer resolves env vars at runtime
-	// This test verifies the Provision method uses ctx.Replacer()
 	ctx := caddy.Context{}
 	err := p.Provision(ctx)
 
-	// Should error because env var is not set in test context
 	if err == nil {
 		t.Error("Provision() should error when env var is not set")
 	}

@@ -1,21 +1,10 @@
-# Dependency-freshness automation: the manual sweeps this repo has
-# been doing (see the deps commits) proposed as PRs instead.
-#
-# Notes specific to this repo:
-#  - gomod is configured for the root module and image-build/
-#    separately. The image workflow's caddy-pin drift check fails
-#    loudly if the two drift, so a PR bumping caddy in one module
-#    without the other cannot merge green — dependabot's PRs get the
-#    same guardrail as manual bumps.
-#  - The manual pins with a verified breakage path (quic-go <=
-#    v0.64.1, go.step.sm/crypto <= v0.91.0, cli-utils v0.12.2 —
-#    see AGENTS.md) will be proposed by dependabot and fail CI;
-#    closing those PRs with a pointer to AGENTS.md is the intended
-#    interaction.
-#  - github-actions PRs update the SHA and the trailing `# vN`
-#    comment together.
-#  - The fork replaces (libdns-hostup, caddy-dns-hostup mirror) are
-#    not touched by dependabot; bumping a fork version stays manual.
+# Dependabot: proposes dependency bumps as PRs.
+# - gomod covers / and /image-build/ separately; the drift check in
+#   build-image.yml fails if the caddy pins diverge.
+# - The deliberate pins in AGENTS.md (quic-go, go.step.sm/crypto,
+#   cli-utils, ...) will be proposed and fail CI by design — close
+#   those PRs with a pointer to AGENTS.md.
+# - Fork replaces stay manual.
 version: 2
 updates:
   - package-ecosystem: github-actions

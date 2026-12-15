@@ -1,6 +1,5 @@
-# CI — the standing gate for main: unit tests and lint. Rationale for
-# the runner pinning, SHA-pinned actions, and credential choices:
-# docs/ci.md.
+# CI — the standing gate for main: unit tests and lint.
+# Rationale for the pins and credential choices: docs/ci.md.
 name: CI
 
 on:
@@ -25,14 +24,9 @@ jobs:
       - name: Test
         run: go test ./...
       - name: Vuln check (advisory)
-        # govulncheck against image-build: its module graph is what
-        # compiles into the released binary (the root module's graph
-        # is a subset of it). ADVISORY for now — continue-on-error —
-        # while the baseline is established; flip to blocking once it
-        # is clean and a new advisory should gate main. Version-
-        # pinned `go install`: the module proxy verifies via the
-        # checksum DB, so no third-party action runs here (same
-        # pattern as apse's CI).
+        # Runs against image-build/ — its module graph is what builds
+        # the released binary. Advisory (continue-on-error) until the
+        # baseline is clean; rationale in docs/ci.md.
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           cd image-build
@@ -52,11 +46,8 @@ jobs:
         with:
           version: v2.15.0
       - name: Actionlint (workflow lint)
-        # Lints the workflows — the code that carries the permissions
-        # and credentials. The config (.github/actionlint.yaml —
-        # declares the ubuntu-26.04 runner label this actionlint
-        # release's table predates) is read automatically. Version-
-        # pinned `go install`, same pattern and pin as apse's CI.
+        # Version-pinned `go install`; reads .github/actionlint.yaml
+        # for the ubuntu-26.04 label this release's table predates.
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$(go env GOPATH)/bin/actionlint"

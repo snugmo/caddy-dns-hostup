@@ -13,21 +13,14 @@ permissions:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
-  # Multi-arch index digest of docker.io/library/caddy:2.11.9, resolved
-  # from the registry API (and confirmed with docker buildx imagetools)
-  # on 2026-12-15. The runtime base is pinned by THIS digest, not by
-  # the mutable caddy:2.11.9 tag: the Verify step below fails the build
-  # if the tag no longer resolves to it, so an upstream re-push of the
-  # tag cannot silently change the base. Bump procedure: when bumping
-  # the caddy pin, re-resolve the new tag's index digest and update
-  # this constant (docs/ci.md, "The manual Caddy build").
+  # Multi-arch index digest of caddy:2.11.9 (resolved 2026-12-15). The
+  # base is pinned by this, not the mutable tag; bump procedure and
+  # rationale: docs/ci.md, "The manual Caddy build".
   BASE_IMAGE_DIGEST: sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
 
 jobs:
-  # The same test and lint jobs as the CI workflow on main, so a tag
-  # built from a red commit cannot produce an image. The image job
-  # needs test only (mirroring the CI workflow's jobs): a tag with a
-  # lint failure is still shipped, lint stays advisory at release time.
+  # Same test/lint jobs as ci.yaml, so a red commit cannot produce an
+  # image; lint stays advisory at release time (docs/ci.md).
   test:
     runs-on: ubuntu-26.04
     steps:
@@ -57,16 +50,10 @@ jobs:
   build-image:
     needs: [test]
     runs-on: ubuntu-26.04
-    # This job-level block replaces the top-level permissions for this
-    # job, so it must list everything the job needs:
-    #   contents: read        check out the source and the Containerfile
-    #   packages: write       push the image to GHCR (and its SBOM/
-    #                         provenance referrers)
-    #   id-token: write       mint the OIDC token the cosign signature
-    #                         and the SBOM attestation are made under
-    #   attestations: write   persist that attestation in GitHub's
-    #                         attestation store
-    #   artifact-metadata: write  required by actions/attest v4
+    # Replaces the top-level block, so it lists everything: checkout,
+    # GHCR push + referrers (packages), OIDC token for cosign/
+    # attestations (id-token), attestation store (attestations,
+    # artifact-metadata). Details: docs/ci.md.
     permissions:
       contents: read
       packages: write
@@ -107,10 +94,8 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Verify the base image digest
-        # The runtime base is consumed by digest (build-contexts below);
-        # confirm the caddy:<version> tag still resolves to the committed
-        # digest, tying the tag to the pin and catching an upstream
-        # re-push or a stale constant.
+        # Fail if the caddy:<version> tag no longer resolves to the
+        # committed digest (upstream re-push or stale constant).
         run: |
           set -euo pipefail
           caddy_ref="${{ steps.args.outputs.caddy }}"
@@ -138,24 +123,16 @@ jobs:
           context: .
           file: Containerfile
           push: true
-          # Attach a syft-based SBOM to the pushed manifest as an OCI
-          # referrer attestation (same mechanism as the action's
-          # default provenance attestation; needs only the job's
-          # packages: write). build-push-action v7 also defaults
-          # provenance to true, so both ride along with the push.
+          # SBOM referrer on the manifest, like the action's default
+          # provenance attestation (docs/ci.md).
           sbom: true
-          # The builder stage is pinned to the build host's
-          # architecture (BUILDPLATFORM) and cross-compiles for the
-          # target: Caddy is pure Go, so every target compiles natively
-          # without emulation.
+          # Pure-Go cross-compile: every target builds natively (BUILDPLATFORM).
           platforms: |
             linux/amd64
             linux/arm64
           build-args: |
             GO_VERSION=${{ steps.args.outputs.golang }}
-          # Pin the caddy:2 reference in the Containerfile to the
-          # committed index digest (verified against the go.mod
-          # version's tag by the step above) — not to the mutable tag.
+          # Digest-pinned runtime, replacing the Containerfile's caddy:2.
           build-contexts: |
             caddy:2=docker-image://docker.io/library/caddy@${{ env.BASE_IMAGE_DIGEST }}
           tags: |
