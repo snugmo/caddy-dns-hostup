@@ -46,8 +46,7 @@ jobs:
         with:
           version: v2.15.0
       - name: Actionlint (workflow lint)
-        # Version-pinned `go install`; reads .github/actionlint.yaml
-        # for the ubuntu-26.04 label this release's table predates.
+        # Version-pinned `go install`; config: .github/actionlint.yaml.
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$(go env GOPATH)/bin/actionlint"
