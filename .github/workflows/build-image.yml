@@ -182,9 +182,11 @@ jobs:
           set -euo pipefail
           # Verify against this workflow's OIDC identity (the workflow
           # file at the pushed ref, the sub claim of the OIDC token);
-          # a signature that does not verify fails the run.
+          # a signature that does not verify fails the run. The
+          # filename is literal: GITHUB_WORKFLOW is the display name,
+          # while the certificate carries the file name.
           cosign verify "${IMAGE}@${{ steps.list.outputs.digest }}" \
-            --certificate-identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/${GITHUB_WORKFLOW}@${GITHUB_REF}" \
+            --certificate-identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/build-image.yml@${GITHUB_REF}" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
 
       # SLSA build provenance: backs a Build L2 claim, L3 is the aim.
