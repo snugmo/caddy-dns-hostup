@@ -137,6 +137,7 @@ jobs:
             linux/arm64
           build-args: |
             GO_VERSION=${{ steps.args.outputs.golang }}
+            CADDY_VERSION=v${{ steps.args.outputs.caddy }}
           # Digest-pinned runtime, replacing the Containerfile's caddy:2.
           build-contexts: |
             caddy:2=docker-image://docker.io/library/caddy@${{ env.BASE_IMAGE_DIGEST }}

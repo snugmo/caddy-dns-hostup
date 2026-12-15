@@ -21,4 +21,10 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # caddy:2 reference is replaced via build-contexts with the
 # digest-pinned runtime (build-image.yml).
 FROM caddy:2 AS install
+# Self-describing: assert the embedded Caddy version from the workflow's
+# resolved go.mod pin, instead of inheriting the base image's metadata
+# (which describes the base's binary, the one this build replaces).
+ARG CADDY_VERSION
+LABEL org.opencontainers.image.version=${CADDY_VERSION}
+ENV CADDY_VERSION=${CADDY_VERSION}
 COPY --from=builder /caddy /usr/bin/caddy
