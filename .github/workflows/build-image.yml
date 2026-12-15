@@ -104,6 +104,12 @@ jobs:
           context: .
           file: Containerfile
           push: true
+          # Attach a syft-based SBOM to the pushed manifest as an OCI
+          # referrer attestation (same mechanism as the action's
+          # default provenance attestation; needs only the job's
+          # packages: write). build-push-action v7 also defaults
+          # provenance to true, so both ride along with the push.
+          sbom: true
           # The builder stage is pinned to the build host's
           # architecture (BUILDPLATFORM) and cross-compiles for the
           # target: Caddy is pure Go, so every target compiles natively

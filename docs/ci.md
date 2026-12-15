@@ -35,6 +35,10 @@ The rolling `caddy:2` reference in the Containerfile is replaced by the workflow
 
 The image tags keep the leading `v` of the git tag (`...:v0.1.0`, plus `latest`).
 
+### Attestations on the image
+
+The push carries two attestations attached to the manifest as OCI referrers: the provenance attestation (`provenance` defaults to `true` in build-push-action v4+) and an explicit `sbom: true` SBOM, which BuildKit generates with syft and attaches per platform. Both live in GHCR itself and need only the job's `packages: write` — they ride the registry push, not GitHub's artifact-attestations API, so no `attestations: write` permission is involved. Inspect with `docker buildx imagetools inspect --provenance ghcr.io/<repo>:<tag>` or the GHCR package page. `anchore/sbom-action` is deliberately not used: it produces SBOM *files* (workflow artifacts / release assets) and has no way to attach one to the image manifest, which is the point here.
+
 ## release.yaml
 
 ### Jobs
@@ -54,5 +58,5 @@ The release carries no assets: this repo's artifacts are the Caddy image (pushed
 - **Runners pinned to `ubuntu-26.04`** — `ubuntu-latest` is a moving target (it migrated to 26.04 in stages from 2026-10-19; github.com/actions/runner-images#14748). The OS/kernel/toolchain under the build should be a reviewed, dated change rather than a silent one; adopt a newer runner deliberately in a later change.
 - **Actions pinned to commit SHAs** — a mutable tag on a third-party repo is a supply-chain hole; the SHA makes each run auditable down to the exact action code that ran. The tag each SHA came from is kept in the trailing `# vN` comment next to it in the workflow. Re-pinning is a deliberate, reviewed change. The `checkout`, `setup-go`, `golangci-lint-action`, and `softprops/action-gh-release` pins match the sibling repos (flue, libdns-hostup); the `setup-buildx-action`, `login-action`, and `build-push-action` pins match flue's image workflow — the shared, reviewed pins are the provenance.
 - **`persist-credentials: false` on every checkout** — nothing in the workflows pushes to the git remote, and the image job's build context is the workspace itself, so the GITHUB_TOKEN never sits in `.git/config` inside a directory that gets tarred into the image.
-- **`permissions: contents: read` at the top level** — least privilege. A job that needs more gets an explicit job-level block, which *replaces* the top-level one, so it must re-list everything the job needs (the image job: `contents: read` plus `packages: write` for the GHCR push).
+- **`permissions: contents: read` at the top level** — least privilege. A job that needs more gets an explicit job-level block, which *replaces* the top-level one, so it must re-list everything the job needs (the image job: `contents: read` plus `packages: write` for the GHCR push and its attestation referrers).
 - **`go-version-file: go.mod`** — the toolchain follows the module's `go` directive instead of a version hardcoded in the workflow. The image workflow's Resolve step reads the same directive as the builder stage's `golang:` version, so the compiler the image is built with is a pinned, reviewable value too.
