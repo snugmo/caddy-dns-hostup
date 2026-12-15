@@ -13,6 +13,15 @@ permissions:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
+  # Multi-arch index digest of docker.io/library/caddy:2.11.9, resolved
+  # from the registry API (and confirmed with docker buildx imagetools)
+  # on 2026-12-15. The runtime base is pinned by THIS digest, not by
+  # the mutable caddy:2.11.9 tag: the Verify step below fails the build
+  # if the tag no longer resolves to it, so an upstream re-push of the
+  # tag cannot silently change the base. Bump procedure: when bumping
+  # the caddy pin, re-resolve the new tag's index digest and update
+  # this constant (docs/ci.md, "The manual Caddy build").
+  BASE_IMAGE_DIGEST: sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
 
 jobs:
   # The same test and lint jobs as the CI workflow on main, so a tag
@@ -97,6 +106,21 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      - name: Verify the base image digest
+        # The runtime base is consumed by digest (build-contexts below);
+        # confirm the caddy:<version> tag still resolves to the committed
+        # digest, tying the tag to the pin and catching an upstream
+        # re-push or a stale constant.
+        run: |
+          set -euo pipefail
+          caddy_ref="${{ steps.args.outputs.caddy }}"
+          resolved="$(docker buildx imagetools inspect "caddy:${caddy_ref}" | awk '/^Digest:/{print $2}')"
+          if [[ "$resolved" != "$BASE_IMAGE_DIGEST" ]]; then
+            echo "caddy:${caddy_ref} resolves to ${resolved:-<empty>}, expected ${BASE_IMAGE_DIGEST}" >&2
+            echo "if this is a legitimate upstream re-push, review it and update BASE_IMAGE_DIGEST; otherwise investigate" >&2
+            exit 1
+          fi
+
       # build-push-action v7 does not log in to GHCR on its own (it has
       # no auth handling at all), so the push authenticates explicitly
       # — the same step flue's image workflow runs.
@@ -129,10 +153,11 @@ jobs:
             linux/arm64
           build-args: |
             GO_VERSION=${{ steps.args.outputs.golang }}
-          # Pin the rolling caddy:2 reference in the Containerfile to
-          # the go.mod version.
+          # Pin the caddy:2 reference in the Containerfile to the
+          # committed index digest (verified against the go.mod
+          # version's tag by the step above) — not to the mutable tag.
           build-contexts: |
-            caddy:2=docker-image://caddy:${{ steps.args.outputs.caddy }}
+            caddy:2=docker-image://docker.io/library/caddy@${{ env.BASE_IMAGE_DIGEST }}
           tags: |
             ${{ env.IMAGE }}:${{ github.ref_name }}
             ${{ env.IMAGE }}:latest

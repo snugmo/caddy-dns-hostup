@@ -25,7 +25,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     && GOOS=${TARGETOS} GOARCH=${TARGETARCH} CGO_ENABLED=0 \
         go build -trimpath -ldflags "-w -s" -tags nobadger,nomysql,nopgx -o /caddy .
 # Final image: stock Caddy runtime per arch; only the binary is swapped.
-# The caddy:2 reference is replaced by the build with the version go.mod
-# requires (build-contexts in .github/workflows/build-image.yml).
+# The caddy:2 reference is replaced by the build (build-contexts in
+# .github/workflows/build-image.yml) with the version go.mod requires,
+# pinned by multi-arch index digest — not by the mutable tag.
 FROM caddy:2 AS install
 COPY --from=builder /caddy /usr/bin/caddy
