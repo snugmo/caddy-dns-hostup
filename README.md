@@ -81,7 +81,7 @@ To build the module into your own Caddy instead, use `xcaddy`:
 ```bash
 xcaddy build \
   --with github.com/caddy-dns/hostup=github.com/snugmo/caddy-dns-hostup@v0.1.0 \
-  --replace github.com/libdns/hostup=github.com/snugmo/libdns-hostup@v0.3.0
+  --replace github.com/libdns/hostup=github.com/snugmo/libdns-hostup@v0.3.1
 ```
 
 The `--with` indirection is needed because the declared module path

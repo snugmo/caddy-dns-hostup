@@ -328,8 +328,8 @@ github.com/smallstep/truststore v0.13.0 h1:90if9htAOblavbMeWlqNLnO9bsjjgVv2hQeQJ
 github.com/smallstep/truststore v0.13.0/go.mod h1:3tmMp2aLKZ/OA/jnFUB0cYPcho402UG2knuJoPh4j7A=
 github.com/snugmo/caddy-dns-hostup v0.1.0 h1:xJDx8jMwH1ZHavRTTqXACdlpOCn5S/HMgdohwHV/Vus=
 github.com/snugmo/caddy-dns-hostup v0.1.0/go.mod h1:uBZWl02OlwS6GcE9bF9YYNs7MVdl7u0/ZghXGsmLOdg=
-github.com/snugmo/libdns-hostup v0.3.0 h1:qSxHM0MaOg6olcMP+m6db2NIxipCMifGcGibPVlPOT8=
-github.com/snugmo/libdns-hostup v0.3.0/go.mod h1:X1EZKpgCHUBvqZCK11vmxguIS8EVjFDcvBFDlRnN9zA=
+github.com/snugmo/libdns-hostup v0.3.1 h1:UyA16u9qPIlEbehgplgHFNlNbDdWZn4NgB6MsS+hgHo=
+github.com/snugmo/libdns-hostup v0.3.1/go.mod h1:X1EZKpgCHUBvqZCK11vmxguIS8EVjFDcvBFDlRnN9zA=
 github.com/spaolacci/murmur3 v0.0.0-20180118202830-f09979ecbc72/go.mod h1:JwIasOWyU6f++ZhiEuf87xNszmSA2myDM2Kzu9HwQUA=
 github.com/spaolacci/murmur3 v1.1.0 h1:7c1g84S4BPRrfL5Xrdp6fOJ206sU9y293DDHaoy0bLI=
 github.com/spaolacci/murmur3 v1.1.0/go.mod h1:JwIasOWyU6f++ZhiEuf87xNszmSA2myDM2Kzu9HwQUA=

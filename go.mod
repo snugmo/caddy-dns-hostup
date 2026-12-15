@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/caddyserver/caddy/v2 v2.11.9
-	github.com/libdns/hostup v0.3.0
+	github.com/libdns/hostup v0.3.1
 )
 
 require (
@@ -44,4 +44,4 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/libdns/hostup => github.com/snugmo/libdns-hostup v0.3.0
+replace github.com/libdns/hostup => github.com/snugmo/libdns-hostup v0.3.1
