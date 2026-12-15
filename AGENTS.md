@@ -64,6 +64,7 @@ This module provides Caddy integration (registration, config parsing, env var re
 - **`Provision()` does env var replacement** — uses `caddy.NewReplacer().ReplaceAll()` to resolve `{env.VAR}` syntax in `APIToken`.
 - **Interface guards at bottom of `module.go`** — verify `Provider` implements `caddyfile.Unmarshaler` and `caddy.Provisioner`.
 - **`UnmarshalCaddyfile` enforces single API token** — rejects extra args and duplicate `api_token` directives.
+- **SLSA Build L2 claim, aiming for L3** — the image build (hosted runners, control-plane-signed provenance via GitHub's attestation store) meets v1.2's L2 requirements; L3 is *not* claimed because GitHub's L3 recipe requires the build + attestation steps to live in a reusable workflow in a separate repo (docs/ci.md → "SLSA Build level" for the full reasoning and the path there).
 - **CI supply-chain gates** — `govulncheck` (advisory, `continue-on-error`, against `image-build/`) and `actionlint` run in ci.yaml; both installed by version-pinned `go install`, no third-party actions. Dependabot (`.github/dependabot.yml`) proposes weekly gomod + github-actions PRs; it will propose the manually pinned deps above, which fail CI by design — close those PRs with a pointer here.
 - **No integration tests in this repo** — integration tests (13 tests, `-tags=integration`) live in `github.com/libdns/hostup`.
 - **LICENSE** — MIT, Copyright (c) 2026 Joakim Nohlgård.

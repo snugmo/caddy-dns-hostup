@@ -214,7 +214,11 @@ jobs:
             --certificate-identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/${GITHUB_WORKFLOW}@${GITHUB_REF}" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
 
-      # SLSA build provenance. actions/attest v4 is the unified action
+      # SLSA build provenance. This workflow + GitHub's hosted runners
+      # back a SLSA Build L2 claim (docs/ci.md, "SLSA Build level");
+      # L3 is the aim but not yet reached — GitHub's L3 recipe wants the
+      # build and attestation in a reusable workflow in a separate repo.
+      # actions/attest v4 is the unified action
       # (it supersedes actions/attest-build-provenance and
       # actions/attest-sbom): with subject-name/subject-digest and no
       # sbom-path it auto-generates a SLSA build provenance statement,
