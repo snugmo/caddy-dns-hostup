@@ -16,6 +16,8 @@ Caddy DNS provider plugin for **HostUp** (hostup.se). Thin Caddy wrapper around 
 | Tidy deps | `go mod tidy` |
 | Test | `go test -v ./...` (11 tests, ~0.1s) |
 | Lint | `/go/bin/golangci-lint run` (v2.15.0, go1.27.4) |
+| Workflow lint | `actionlint` (config: `.github/actionlint.yaml`) |
+| Vuln check | `cd image-build && govulncheck ./...` (advisory in CI) |
 
 ## Architecture
 
@@ -62,6 +64,7 @@ This module provides Caddy integration (registration, config parsing, env var re
 - **`Provision()` does env var replacement** — uses `caddy.NewReplacer().ReplaceAll()` to resolve `{env.VAR}` syntax in `APIToken`.
 - **Interface guards at bottom of `module.go`** — verify `Provider` implements `caddyfile.Unmarshaler` and `caddy.Provisioner`.
 - **`UnmarshalCaddyfile` enforces single API token** — rejects extra args and duplicate `api_token` directives.
+- **CI supply-chain gates** — `govulncheck` (advisory, `continue-on-error`, against `image-build/`) and `actionlint` run in ci.yaml; both installed by version-pinned `go install`, no third-party actions. Dependabot (`.github/dependabot.yml`) proposes weekly gomod + github-actions PRs; it will propose the manually pinned deps above, which fail CI by design — close those PRs with a pointer here.
 - **No integration tests in this repo** — integration tests (13 tests, `-tags=integration`) live in `github.com/libdns/hostup`.
 - **LICENSE** — MIT, Copyright (c) 2026 Joakim Nohlgård.
 

@@ -8,8 +8,10 @@
 
 | Job | What it runs | When |
 |---|---|---|
-| `test` | `go test ./...` (11 unit tests, no network) | always |
-| `lint` | golangci-lint v2.15.0 with the repo's `.golangci.yml` | always |
+| `test` | `go test ./...` (11 unit tests, no network) + advisory `govulncheck` | always |
+| `lint` | golangci-lint v2.15.0 with the repo's `.golangci.yml` + `actionlint` | always |
+
+The `test` job also runs `govulncheck` against `image-build/` — its module graph is what compiles into the shipped binary (the root module's is a subset). It is **advisory** (`continue-on-error`) while the baseline is established; flip it to blocking once clean and a new advisory should gate `main`. The `lint` job also runs `actionlint` over the workflows (config: `.github/actionlint.yaml`, declaring the `ubuntu-26.04` runner label — same file apse carries). Both tools are installed by version-pinned `go install` rather than third-party actions: the module proxy verifies via the checksum DB, so nothing unreviewed executes (same pattern as apse's CI).
 
 ## build-image.yml
 
@@ -65,4 +67,5 @@ The release carries no assets: this repo's artifacts are the Caddy image (pushed
 - **Actions pinned to commit SHAs** — a mutable tag on a third-party repo is a supply-chain hole; the SHA makes each run auditable down to the exact action code that ran. The tag each SHA came from is kept in the trailing `# vN` comment next to it in the workflow. Re-pinning is a deliberate, reviewed change. The `checkout`, `setup-go`, `golangci-lint-action`, and `softprops/action-gh-release` pins match the sibling repos (flue, libdns-hostup); the `setup-buildx-action`, `login-action`, and `build-push-action` pins match flue's image workflow — the shared, reviewed pins are the provenance.
 - **`persist-credentials: false` on every checkout** — nothing in the workflows pushes to the git remote, and the image job's build context is the workspace itself, so the GITHUB_TOKEN never sits in `.git/config` inside a directory that gets tarred into the image.
 - **`permissions: contents: read` at the top level** — least privilege. A job that needs more gets an explicit job-level block, which *replaces* the top-level one, so it must re-list everything the job needs (the image job: `contents: read`, `packages: write` for the GHCR push and its attestation referrers, plus `id-token`/`attestations`/`artifact-metadata: write` for the `actions/attest` SBOM attestation).
+- **Dependabot proposes, humans merge** — `.github/dependabot.yml` opens weekly PRs for `gomod` (root and `image-build/` separately; the image workflow's caddy-pin drift check makes a one-sided caddy bump unmergeable) and `github-actions` (SHA + `# vN` comment together). The manually pinned deps with verified breakage paths (quic-go, go.step.sm/crypto, cli-utils, whatwg-url — AGENTS.md) will be proposed and fail CI by design; closing those PRs with a pointer to AGENTS.md is the intended interaction. Fork replaces stay manual.
 - **`go-version-file: go.mod`** — the toolchain follows the module's `go` directive instead of a version hardcoded in the workflow. The image workflow's Resolve step reads the same directive as the builder stage's `golang:` version, so the compiler the image is built with is a pinned, reviewable value too.

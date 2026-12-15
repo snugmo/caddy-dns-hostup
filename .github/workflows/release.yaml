@@ -69,6 +69,7 @@ jobs:
           # tag types: softprops places the body before the
           # auto-generated notes, so the same file works prepended
           # (lightweight) or as the whole body (annotated).
+          # shellcheck disable=SC2016  # the single quotes are the point: %s is printf's format spec, not shell expansion
           printf 'Image:\n\n```\n%s\n```\n\n' "$image" > release-notes.md
           # Make sure the annotated tag object itself is present,
           # not just the commit it points at (a lightweight tag
