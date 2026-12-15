@@ -73,14 +73,14 @@ GitHub Container Registry for each release (multi-arch,
 `linux/amd64` and `linux/arm64`):
 
 ```bash
-docker pull ghcr.io/snugmo/caddy-dns-hostup:v0.1.0
+docker pull ghcr.io/snugmo/caddy-dns-hostup:v0.2.0
 ```
 
 To build the module into your own Caddy instead, use `xcaddy`:
 
 ```bash
 xcaddy build \
-  --with github.com/caddy-dns/hostup=github.com/snugmo/caddy-dns-hostup@v0.1.0 \
+  --with github.com/caddy-dns/hostup=github.com/snugmo/caddy-dns-hostup@v0.2.0 \
   --replace github.com/libdns/hostup=github.com/snugmo/libdns-hostup@v0.3.1
 ```
 
