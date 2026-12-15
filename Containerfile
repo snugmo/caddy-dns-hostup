@@ -24,7 +24,11 @@ FROM caddy:2 AS install
 # Self-describing: assert the embedded Caddy version from the workflow's
 # resolved go.mod pin, instead of inheriting the base image's metadata
 # (which describes the base's binary, the one this build replaces).
-ARG CADDY_VERSION
-LABEL org.opencontainers.image.version=${CADDY_VERSION}
-ENV CADDY_VERSION=${CADDY_VERSION}
+# The build-arg name deliberately differs from CADDY_VERSION: the base
+# image ships an inherited ENV of that name, and ${} expansion resolves
+# to the inherited value instead of the build-arg (verified with
+# buildah) — a same-named arg would silently stamp the base's version.
+ARG CADDY_EMBEDDED_VERSION
+LABEL org.opencontainers.image.version=${CADDY_EMBEDDED_VERSION}
+ENV CADDY_VERSION=${CADDY_EMBEDDED_VERSION}
 COPY --from=builder /caddy /usr/bin/caddy
