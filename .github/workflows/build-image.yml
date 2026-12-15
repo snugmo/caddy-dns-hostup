@@ -8,8 +8,7 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: read
+permissions: {}
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
@@ -23,6 +22,8 @@ jobs:
   # image; lint stays advisory at release time (docs/ci.md).
   test:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -31,11 +32,15 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Verify module checksums
+        run: go mod verify
       - name: Test
         run: go test ./...
 
   lint:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
