@@ -50,11 +50,20 @@ jobs:
     runs-on: ubuntu-26.04
     # This job-level block replaces the top-level permissions for this
     # job, so it must list everything the job needs:
-    #   contents: read   check out the source and the Containerfile
-    #   packages: write  push the image to GHCR
+    #   contents: read        check out the source and the Containerfile
+    #   packages: write       push the image to GHCR (and its SBOM/
+    #                         provenance referrers)
+    #   id-token: write       mint the OIDC token the SBOM attestation
+    #                         is made under (actions/attest)
+    #   attestations: write   persist that attestation in GitHub's
+    #                         attestation store
+    #   artifact-metadata: write  required by actions/attest v4
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -99,6 +108,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push image
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -127,3 +137,34 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ github.ref_name }}
             ${{ env.IMAGE }}:latest
+
+      # The sibling repos (apse, cert-manager-webhook-hostup) pattern:
+      # syft scans the artifact, writes an SPDX file, and actions/attest
+      # puts a Sigstore-signed in-toto statement in GitHub's attestation
+      # store — complementary to the registry-side referrers above. The
+      # scan target is the pushed image, not the checkout: Go embeds its
+      # full module list in the binary's .go.buildinfo section (it
+      # survives the Containerfile's -trimpath -ldflags "-w -s"), so
+      # syft's Go cataloger recovers every linked dependency — the parts
+      # that make up the newly built layer — alongside the base image's
+      # OS packages.
+      - name: Generate SBOM of the pushed image
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}:${{ github.ref_name }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          output-file: sbom.spdx.json
+          format: spdx-json
+          upload-release-assets: false
+          upload-artifact: false
+
+      # Bound to the pushed image's digest (steps.build.outputs.digest),
+      # so one statement ties the SBOM to the exact manifest it
+      # describes — the image analogue of apse's binary subject binding.
+      - name: Attest the SBOM (bound to the image digest)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          sbom-path: sbom.spdx.json
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
