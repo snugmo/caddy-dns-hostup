@@ -35,9 +35,11 @@ The rolling `caddy:2` reference in the Containerfile is replaced by the workflow
 
 The image tags keep the leading `v` of the git tag (`...:v0.1.0`, plus `latest`).
 
-### Attestations on the image
+### Attestations and signing on the image
 
-Three layers, in two stores:
+The image is **signed** with Sigstore keyless cosign — the webhook-hostup pattern verbatim: `cosign sign --recursive` (manifest list plus each per-platform child) under the workflow's GitHub OIDC identity, then `cosign verify` against that identity's certificate-identity/issuer, so a signature that does not verify fails the run. The `sigstore/cosign-installer` SHA pin and `cosign-release` match webhook-hostup's (and apse's installer pin). The digest cosign signs is confirmed to be the manifest-list digest (build-push-action's output, with a tag-resolution fallback); note our image tags keep the leading `v`, unlike webhook-hostup's. Consumers verify with `cosign verify ghcr.io/<repo>:<tag> --certificate-identity-regexp 'https://github.com/<repo>/.*' --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'`.
+
+Three attestation layers, in two stores:
 
 1. **Registry-side referrers (GHCR)** — the push attaches the provenance attestation (`provenance` defaults to `true` in build-push-action v4+) and an explicit `sbom: true` SBOM to the manifest, attached per platform by BuildKit. These ride the registry push and need only `packages: write`. Inspect with `docker buildx imagetools inspect --provenance ghcr.io/<repo>:<tag>` or the GHCR package page.
 2. **GitHub's attestation store** — the sibling-repo pattern (apse, cert-manager-webhook-hostup): `anchore/sbom-action` (same reviewed SHA pin both use) scans the pushed image with syft into `sbom.spdx.json`, uploading nothing, and `actions/attest` writes a Sigstore-keyless in-toto statement under the workflow's OIDC identity — bound to the image's digest via `subject-name`/`subject-digest`, the image analogue of apse's binary-subject binding. Queryable with `gh attestation verify`. Needs `id-token: write`, `attestations: write`, `artifact-metadata: write` on the job.

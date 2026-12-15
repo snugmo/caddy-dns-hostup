@@ -53,8 +53,8 @@ jobs:
     #   contents: read        check out the source and the Containerfile
     #   packages: write       push the image to GHCR (and its SBOM/
     #                         provenance referrers)
-    #   id-token: write       mint the OIDC token the SBOM attestation
-    #                         is made under (actions/attest)
+    #   id-token: write       mint the OIDC token the cosign signature
+    #                         and the SBOM attestation are made under
     #   attestations: write   persist that attestation in GitHub's
     #                         attestation store
     #   artifact-metadata: write  required by actions/attest v4
@@ -137,6 +137,58 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ github.ref_name }}
             ${{ env.IMAGE }}:latest
+
+      # Image signing follows cert-manager-webhook-hostup's pattern:
+      # cosign-installer pin and cosign version match webhook-hostup
+      # (and apse's installer pin); Sigstore keyless under this
+      # workflow's OIDC identity, signing the manifest list and each
+      # per-platform child. The GHCR login above also supplies cosign's
+      # registry credentials for the signature push.
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      # build-push-action reports the pushed digest; for a multi-arch
+      # build that is the manifest-list (index) digest. Confirm it is
+      # a list (inspect reports the list media type), else fall back
+      # to resolving the tag, which points at the list. (Unlike
+      # webhook-hostup, our image tags keep the leading v of the git
+      # tag, so the fallback resolves ${GITHUB_REF_NAME} as-is.)
+      - name: Resolve the manifest-list digest
+        id: list
+        run: |
+          set -euo pipefail
+          digest="${{ steps.build.outputs.digest }}"
+          if [[ -n "$digest" ]] && docker buildx imagetools inspect "${IMAGE}@${digest}" | grep -q 'manifest.list'; then
+            :
+          else
+            echo "build-push-action digest ${digest:-<empty>} is not a manifest list; resolving via the tag" >&2
+            digest="$(docker buildx imagetools inspect "${IMAGE}:${GITHUB_REF_NAME}" | awk '/^Digest:/{print $2}')"
+          fi
+          if [[ -z "$digest" || "$digest" == "null" ]]; then
+            echo "ERROR: could not resolve the manifest-list digest for ${IMAGE}:${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+
+      - name: Sign the image (Sigstore keyless)
+        run: |
+          set -euo pipefail
+          # --recursive signs the manifest list and each per-platform
+          # child manifest; an umbrella-only signature would not match
+          # a per-arch verify.
+          cosign sign --yes --recursive "${IMAGE}@${{ steps.list.outputs.digest }}"
+
+      - name: Verify the image (Sigstore keyless)
+        run: |
+          set -euo pipefail
+          # Verify against this workflow's OIDC identity (the workflow
+          # file at the pushed ref, the sub claim of the OIDC token);
+          # a signature that does not verify fails the run.
+          cosign verify "${IMAGE}@${{ steps.list.outputs.digest }}" \
+            --certificate-identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/${GITHUB_WORKFLOW}@${GITHUB_REF}" \
+            --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
 
       # The sibling repos (apse, cert-manager-webhook-hostup) pattern:
       # syft scans the artifact, writes an SPDX file, and actions/attest
