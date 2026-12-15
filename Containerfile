@@ -5,17 +5,22 @@ ARG GO_VERSION=1.27.4
 FROM --platform=$BUILDPLATFORM golang:${GO_VERSION} AS builder
 ARG TARGETOS
 ARG TARGETARCH
-ARG CADDY_DNS_PROVIDER_TAG=latest
 WORKDIR /src
 COPY image-build/ .
-# The committed go.mod pins the plugin to this repo's mirror at the last
-# release; re-point the replace at the tag being built and refresh go.sum,
-# then cross-compile for the target. Caddy is pure Go, so the builder
-# runs natively on the build host for every target architecture — no QEMU
-# or multi-arch compiler toolchain is involved.
+# The plugin is built from the checkout, not fetched from the GitHub
+# mirror: the committed image-build/go.mod's mirror replace is
+# overridden with a local path, so the compiled plugin is exactly the
+# reviewed code in this build context — no mutable tag, no
+# mirror-sync assumption in the artifact's trust path. (The mirror
+# replace stays in the committed go.mod for local development, where
+# the checkout path does not exist.) The libdns replace is NOT
+# overridden: replaces in non-main modules are ignored, so the
+# image-build/go.mod one (libdns/hostup -> snugmo fork) is what
+# resolves that dependency here, as it must.
+COPY go.mod go.sum module.go /plugin/
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go mod edit -replace github.com/caddy-dns/hostup=github.com/snugmo/caddy-dns-hostup@${CADDY_DNS_PROVIDER_TAG} \
+    go mod edit -replace github.com/caddy-dns/hostup=/plugin \
     && go mod download \
     && GOOS=${TARGETOS} GOARCH=${TARGETARCH} CGO_ENABLED=0 \
         go build -trimpath -ldflags "-w -s" -tags nobadger,nomysql,nopgx -o /caddy .

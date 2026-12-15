@@ -129,7 +129,6 @@ jobs:
             linux/arm64
           build-args: |
             GO_VERSION=${{ steps.args.outputs.golang }}
-            CADDY_DNS_PROVIDER_TAG=${{ github.ref_name }}
           # Pin the rolling caddy:2 reference in the Containerfile to
           # the go.mod version.
           build-contexts: |
